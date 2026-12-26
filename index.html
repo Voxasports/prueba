@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOXA SPORTS | Catálogo Oficial</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --azul-rey: #0038A8;
+      --azul-rey-hover: #002b82;
+    }
+    body {
+      background-color: #F8FAFC;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .bg-azul-rey { background-color: var(--azul-rey); }
+    .hover-bg-azul-rey:hover { background-color: var(--azul-rey-hover); }
+    .text-azul-rey { color: var(--azul-rey); }
+    .border-azul-rey { border-color: var(--azul-rey); }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-lg bg-azul-rey text-white font-black text-lg flex items-center justify-center tracking-tighter">
+          VX
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-azul-rey leading-none">VOXA SPORTS</h1>
+          <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Rendimiento • Tecnología Textil • UV</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 w-full sm:w-auto">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Buscar prenda..."
+          class="w-full sm:w-56 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]"
+        />
+        <button
+          id="openCartBtn"
+          class="relative flex items-center gap-2 bg-azul-rey hover-bg-azul-rey text-white px-4 py-2 rounded-lg text-sm font-semibold transition shrink-0"
+        >
+          <span>Carrito</span>
+          <span id="cartCount" class="bg-white text-azul-rey text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filtros de categoría -->
+    <div id="categoryBar" class="max-w-6xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
+      <button data-cat="Todas" class="cat-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-azul-rey text-white transition">
+        Todas
+      </button>
+    </div>
+  </header>
+
+  <!-- Banner principal -->
+  <section class="bg-azul-rey text-white py-8 px-4">
+    <div class="max-w-6xl mx-auto">
+      <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Ropa deportiva de alto rendimiento</h2>
+      <p class="mt-2 text-blue-100 text-sm sm:text-base max-w-xl">
+        Compresión precisa, telas con protección UV y control anti-olor. Selecciona tu talla y haz tu pedido directo a nuestro WhatsApp.
+      </p>
+    </div>
+  </section>
+
+  <!-- Contenedor principal de productos -->
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <div id="statusMsg" class="text-center py-12 text-slate-500 text-sm">
+      Cargando catálogo desde Supabase...
+    </div>
+    <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
+  </main>
+
+  <!-- Drawer del Carrito -->
+  <div id="cartOverlay" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
+  <aside
+    id="cartDrawer"
+    class="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col"
+  >
+    <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-azul-rey text-white">
+      <h3 class="font-bold text-lg">Tu Pedido VOXA</h3>
+      <button id="closeCartBtn" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
+    </div>
+
+    <div id="cartItems" class="flex-1 overflow-y-auto p-4 space-y-3">
+      <p class="text-sm text-slate-400 text-center py-8">Tu carrito está vacío.</p>
+    </div>
+
+    <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-3">
+      <div class="flex justify-between items-center text-base font-bold">
+        <span>Total estimado:</span>
+        <span id="cartTotal" class="text-azul-rey text-xl">$0.00</span>
+      </div>
+
+      <div class="space-y-2">
+        <input
+          id="customerName"
+          type="text"
+          placeholder="Tu nombre y apellido *"
+          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]"
+        />
+        <input
+          id="customerPhone"
+          type="text"
+          placeholder="Tu WhatsApp / Teléfono (opcional)"
+          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]"
+        />
+      </div>
+
+      <button
+        id="checkoutBtn"
+        class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2 disabled:opacity-50"
+      >
+        Finalizar pedido por WhatsApp
+      </button>
+      <p id="checkoutFeedback" class="text-xs text-center text-slate-500"></p>
+    </div>
+  </aside>
+
+  <script>
+    // ==========================================
+    // CONFIGURACIÓN DE SUPABASE Y WHATSAPP
+    // ==========================================
+    const SUPABASE_URL = "https://gqheauiaudmjbdqxnvcs.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_oj-oawH7lYKCNfNlanaltw_CjN5x9Xy";
+    const WHATSAPP_NUMBER = "584244716848";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let allProducts = [];
+    let allVariants = [];
+    let cart = [];
+    let activeCategory = "Todas";
+
+    // Elementos del DOM
+    const productsGrid = document.getElementById("productsGrid");
+    const statusMsg = document.getElementById("statusMsg");
+    const categoryBar = document.getElementById("categoryBar");
+    const searchInput = document.getElementById("searchInput");
+    const cartCount = document.getElementById("cartCount");
+    const cartItems = document.getElementById("cartItems");
+    const cartTotal = document.getElementById("cartTotal");
+    const cartOverlay = document.getElementById("cartOverlay");
+    const cartDrawer = document.getElementById("cartDrawer");
+    const openCartBtn = document.getElementById("openCartBtn");
+    const closeCartBtn = document.getElementById("closeCartBtn");
+    const checkoutBtn = document.getElementById("checkoutBtn");
+    const checkoutFeedback = document.getElementById("checkoutFeedback");
+
+    // Abrir / Cerrar carrito
+    function toggleCart(open) {
+      if (open) {
+        cartOverlay.classList.remove("hidden");
+        cartDrawer.classList.remove("translate-x-full");
+      } else {
+        cartOverlay.classList.add("hidden");
+        cartDrawer.classList.add("translate-x-full");
+      }
+    }
+    openCartBtn.addEventListener("click", () => toggleCart(true));
+    closeCartBtn.addEventListener("click", () => toggleCart(false));
+    cartOverlay.addEventListener("click", () => toggleCart(false));
+
+    // Cargar datos desde Supabase
+    async function loadCatalog() {
+      try {
+        const { data: productos, error: prodErr } = await sb
+          .from("productos")
+          .select("*")
+          .eq("activo", true);
+
+        if (prodErr) throw prodErr;
+
+        const { data: variantes, error: varErr } = await sb
+          .from("variantes")
+          .select("*");
+
+        if (varErr) throw varErr;
+
+        allProducts = productos || [];
+        allVariants = variantes || [];
+
+        if (allProducts.length === 0) {
+          statusMsg.innerHTML = `
+            <div class="max-w-md mx-auto bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+              <p class="font-bold text-slate-700 mb-2">Aún no hay productos activos en tu tabla</p>
+              <p class="text-xs text-slate-500">Ve a Supabase &gt; Editor de tablas &gt; <strong>productos</strong>, inserta tu primera prenda con <code>activo = true</code> y recarga esta página.</p>
+            </div>`;
+          return;
+        }
+
+        renderCategories();
+        renderProducts();
+        statusMsg.classList.add("hidden");
+        productsGrid.classList.remove("hidden");
+      } catch (err) {
+        console.error(err);
+        statusMsg.innerHTML = `
+          <div class="max-w-md mx-auto bg-white p-6 rounded-xl border border-red-200 shadow-sm text-left">
+            <p class="font-bold text-red-700 mb-1">No se pudo conectar con las tablas de Supabase</p>
+            <p class="text-xs text-slate-600 mb-2">Detalle: ${err.message || "Error de permisos RLS"}</p>
+            <p class="text-xs text-slate-500">Asegúrate de haber habilitado políticas de lectura pública (SELECT) para <strong>productos</strong> y <strong>variantes</strong> en Supabase si RLS está activado.</p>
+          </div>`;
+      }
+    }
+
+    // Renderizar botones de categoría
+    function renderCategories() {
+      const cats = ["Todas", ...new Set(allProducts.map(p => p.categoria).filter(Boolean))];
+      categoryBar.innerHTML = cats.map(cat => `
+        <button
+          data-cat="${cat}"
+          class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition shrink-0 ${
+            cat === activeCategory
+              ? "bg-azul-rey text-white"
+              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+          }"
+        >${cat}</button>
+      `).join("");
+
+      document.querySelectorAll(".cat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeCategory = btn.dataset.cat;
+          renderCategories();
+          renderProducts();
+        });
+      });
+    }
+
+    // Renderizar tarjetas de producto
+    function renderProducts() {
+      const query = searchInput.value.trim().toLowerCase();
+      const filtered = allProducts.filter(p => {
+        const matchCat = activeCategory === "Todas" || p.categoria === activeCategory;
+        const matchQuery =
+          (p.nombre || "").toLowerCase().includes(query) ||
+          (p.descripcion || "").toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        productsGrid.innerHTML = `<p class="col-span-full text-center text-slate-500 py-8 text-sm">No se encontraron prendas con ese filtro.</p>`;
+        return;
+      }
+
+      productsGrid.innerHTML = filtered.map(prod => {
+        const vars = allVariants.filter(v => String(v.producto_id) === String(prod.id));
+        const imgSrc = prod.imagen_url || "https://via.placeholder.com/600x600/0038A8/FFFFFF?text=VOXA+SPORTS";
+
+        const optionsHtml = vars.length > 0
+          ? vars.map(v => {
+              const disabled = (v.stock ?? 0) <= 0 ? "disabled" : "";
+              const label = `${v.color || ""} ${v.talla ? "— Talla " + v.talla : ""} (${v.stock ?? 0} disp.)`;
+              return `<option value="${v.sku || v.id}" ${disabled}>${label}</option>`;
+            }).join("")
+          : `<option value="UNICA">Talla / Color Único</option>`;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+            <div class="aspect-square bg-slate-100 overflow-hidden relative">
+              <img src="${imgSrc}" alt="${prod.nombre}" class="w-full h-full object-cover" />
+              ${prod.categoria ? `<span class="absolute top-3 left-3 bg-white/95 text-azul-rey text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">${prod.categoria}</span>` : ""}
+            </div>
+            <div class="p-4 flex flex-col flex-1">
+              <h3 class="font-bold text-slate-900 text-base leading-snug">${prod.nombre}</h3>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2 flex-1">${prod.descripcion || "Prenda deportiva VOXA de alto rendimiento."}</p>
+              <div class="mt-3 flex items-center justify-between">
+                <span class="text-xl font-black text-azul-rey">$${Number(prod.precio_usd || 0).toFixed(2)}</span>
+              </div>
+              <div class="mt-3 space-y-2">
+                <select id="var-${prod.id}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0038A8]">
+                  ${optionsHtml}
+                </select>
+                <button
+                  onclick="addToCart('${prod.id}')"
+                  class="w-full bg-azul-rey hover-bg-azul-rey text-white font-semibold py-2.5 rounded-lg text-xs transition"
+                >
+                  Agregar al carrito
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    searchInput.addEventListener("input", renderProducts);
+
+    // Agregar al carrito
+    window.addToCart = function(productId) {
+      const prod = allProducts.find(p => String(p.id) === String(productId));
+      if (!prod) return;
+
+      const select = document.getElementById(`var-${productId}`);
+      const selectedSku = select ? select.value : "UNICA";
+      const variant = allVariants.find(v => (v.sku || String(v.id)) === String(selectedSku));
+
+      if (variant && (variant.stock ?? 0) <= 0) {
+        alert("Esta talla/color está agotada.");
+        return;
+      }
+
+      const key = `${productId}-${selectedSku}`;
+      const existing = cart.find(item => item.key === key);
+      if (existing) {
+        existing.cantidad += 1;
+      } else {
+        cart.push({
+          key,
+          producto_id: prod.id,
+          sku: selectedSku,
+          nombre: prod.nombre,
+          detalle: variant ? `${variant.color || ""} ${variant.talla ? "Talla " + variant.talla : ""}`.trim() : "Estándar",
+          precio_usd: Number(prod.precio_usd || 0),
+          cantidad: 1
+        });
+      }
+
+      updateCartUI();
+      toggleCart(true);
+    };
+
+    window.changeQty = function(key, delta) {
+      const item = cart.find(i => i.key === key);
+      if (!item) return;
+      item.cantidad += delta;
+      if (item.cantidad <= 0) {
+        cart = cart.filter(i => i.key !== key);
+      }
+      updateCartUI();
+    };
+
+    function updateCartUI() {
+      const totalItems = cart.reduce((sum, i) => sum + i.cantidad, 0);
+      const totalUsd = cart.reduce((sum, i) => sum + (i.precio_usd * i.cantidad), 0);
+
+      cartCount.textContent = totalItems;
+      cartTotal.textContent = `$${totalUsd.toFixed(2)}`;
+
+      if (cart.length === 0) {
+        cartItems.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Tu carrito está vacío.</p>`;
+        return;
+      }
+
+      cartItems.innerHTML = cart.map(item => `
+        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-bold text-sm text-slate-900 truncate">${item.nombre}</p>
+            <p class="text-xs text-slate-500">${item.detalle} • $${item.precio_usd.toFixed(2)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="changeQty('${item.key}', -1)" class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 font-bold text-sm">-</button>
+            <span class="text-sm font-semibold w-5 text-center">${item.cantidad}</span>
+            <button onclick="changeQty('${item.key}', 1)" class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 font-bold text-sm">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Finalizar pedido (Guardar en Supabase + Abrir WhatsApp)
+    checkoutBtn.addEventListener("click", async () => {
+      if (cart.length === 0) {
+        checkoutFeedback.textContent = "Agrega al menos una prenda primero.";
+        return;
+      }
+
+      const name = document.getElementById("customerName").value.trim();
+      const phone = document.getElementById("customerPhone").value.trim();
+      if (!name) {
+        checkoutFeedback.textContent = "Por favor escribe tu nombre.";
+        return;
+      }
+
+      checkoutBtn.disabled = true;
+      checkoutFeedback.textContent = "Registrando pedido...";
+
+      const totalUsd = cart.reduce((sum, i) => sum + (i.precio_usd * i.cantidad), 0);
+      const orderCode = `VOX-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      // Intentar guardar en la tabla 'pedidos' de Supabase
+      try {
+        await sb.from("pedidos").insert([{
+          codigo_pedido: orderCode,
+          cliente_nombre: name,
+          cliente_telefono: phone || null,
+          total_usd: totalUsd,
+          estado: "Pendiente",
+          detalle_items: cart.map(i => ({
+            sku: i.sku,
+            nombre: i.nombre,
+            detalle: i.detalle,
+            cantidad: i.cantidad,
+            precio_usd: i.precio_usd
+          }))
+        }]);
+      } catch (e) {
+        console.warn("No se pudo guardar en Supabase (continuando a WhatsApp):", e);
+      }
+
+      // Armar mensaje para WhatsApp
+      const lines = cart.map(i => `• ${i.cantidad}x ${i.nombre} (${i.detalle}) - $${(i.precio_usd * i.cantidad).toFixed(2)}`).join("\n");
+      const msg = `¡Hola VOXA SPORTS! Quiero confirmar este pedido:\n\n*Código:* #${orderCode}\n*Cliente:* ${name}${phone ? `\n*Tel:* ${phone}` : ""}\n\n*Prendas:*\n${lines}\n\n*Total estimado:* $${totalUsd.toFixed(2)}`;
+      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+
+      checkoutFeedback.textContent = "¡Listo! Abriendo WhatsApp...";
+      window.open(waUrl, "_blank");
+      checkoutBtn.disabled = false;
+    });
+
+    // Iniciar
+    loadCatalog();
+  </script>
+</body>
+</html>
