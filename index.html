@@ -31,20 +31,32 @@
     Envíos por MRW, Zoom y LAE &nbsp;•&nbsp; Delivery Valencia: gratis en zonas seleccionadas o &gt;$30 (divisas/Binance/Zinli) / $35 a tasa Euro en Bs
   </div>
 
-  <!-- Header -->
-  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <a href="#catalogo" class="flex items-center gap-3">
+  <!-- Banner delgado azul rey con el logo -->
+  <div class="bg-azul-rey border-b border-blue-950/30">
+    <div class="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between gap-4">
+      <a href="#catalogo" class="flex items-center gap-3 min-w-0">
         <img
           id="brandLogo"
           src="./logo-voxa.png"
           alt="VOXA sportswear"
-          class="h-11 sm:h-12 w-auto object-contain"
+          class="h-9 sm:h-10 w-auto object-contain brightness-0 invert"
           onerror="handleLogoError(this)"
         />
-        <span id="brandLogoFallback" class="hidden items-center gap-2 bg-azul-rey text-white font-black px-3 py-2 rounded-lg text-sm tracking-tight">
+        <span id="brandLogoFallback" class="hidden items-center gap-2 text-white font-black text-sm sm:text-base tracking-wider uppercase">
           VOXA SPORTSWEAR
         </span>
+      </a>
+      <span class="text-[11px] sm:text-xs text-blue-100 font-semibold tracking-wide truncate">
+        Alto rendimiento • Protección UV • Anti-olor
+      </span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <a href="#catalogo" class="text-sm font-black tracking-tight text-azul-rey uppercase">
+        Catálogo Oficial
       </a>
 
       <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -79,8 +91,8 @@
       <button onclick="setGenderFilter('Hombre')" id="gen-Hombre" class="gen-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">Hombre</button>
       <button onclick="setGenderFilter('Ofertas')" id="gen-Ofertas" class="gen-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 shrink-0">Ofertas</button>
       <span class="text-slate-300 shrink-0">|</span>
-      <a href="#personalizadas" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Personalizadas</a>
       <a href="#guia-tallas" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Guía de Tallas</a>
+      <a href="#personalizadas" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Personalizadas</a>
       <a href="#gift-cards" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Gift Cards</a>
       <a href="#mayoristas" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Mayoristas</a>
       <a href="#colaboraciones" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Colaboraciones</a>
@@ -124,49 +136,12 @@
     <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
   </main>
 
-  <!-- Prendas Personalizadas -->
-  <section id="personalizadas" class="bg-white border-y border-slate-200 py-14 px-4">
-    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-      <div>
-        <span class="text-xs font-bold uppercase tracking-wider text-azul-rey">Taller VOXA</span>
-        <h3 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Prendas Personalizadas</h3>
-        <p class="text-sm text-slate-600 mt-2 leading-relaxed">
-          ¿Quieres un diseño único, estampado especial o combinación exacta? Completa tu idea y te asesoramos por WhatsApp con tu talla, color, costura y cotización.
-        </p>
-        <div class="mt-4 bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs text-blue-950 space-y-1.5">
-          <p class="font-bold">Tiempo de elaboración: 2 a 4 días hábiles.</p>
-          <p>Al abrir WhatsApp, recuerda adjuntar la imagen o referencia de tu diseño para cotizarte con precisión.</p>
-        </div>
-      </div>
-
-      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-3 shadow-sm">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input id="customName" type="text" placeholder="Tu nombre *" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-          <select id="customSize" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
-            <option value="S">Talla S (150-170 cm / 45-68 kg)</option>
-            <option value="M" selected>Talla M (170-183 cm / 68-80 kg)</option>
-            <option value="L">Talla L (183-196 cm / 80-96 kg)</option>
-          </select>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input id="customColor" type="text" placeholder="Color de prenda (Ej: Azul Rey, Negro)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-          <input id="customStitch" type="text" placeholder="Color de costura (Ej: Negro, Blanco, Gris)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-        </div>
-        <input id="customImageFile" type="file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-azul-rey file:text-white file:font-semibold" />
-        <textarea id="customIdea" rows="3" placeholder="Describe tu idea, estampado o medidas (peso/estatura para asesoría)..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></textarea>
-        <button onclick="enviarPersonalizada()" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm transition">
-          Cotizar prenda personalizada por WhatsApp
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Guía de Tallas (S, M, L) -->
+  <!-- 1. Guía de Tallas (S, M, L) -->
   <section id="guia-tallas" class="py-14 px-4">
     <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
       <div>
         <span class="text-xs font-bold uppercase tracking-wider text-azul-rey">Compresión VOXA</span>
-        <h3 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Guía de Tallas (Sin XL)</h3>
+        <h3 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Guía de Tallas</h3>
         <p class="text-sm text-slate-600 mt-2">
           Rangos oficiales para nuestras franelas de compresión y líneas de ajuste:
         </p>
@@ -207,8 +182,45 @@
     </div>
   </section>
 
+  <!-- 2. Prendas Personalizadas -->
+  <section id="personalizadas" class="bg-white border-y border-slate-200 py-14 px-4">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-azul-rey">Taller VOXA</span>
+        <h3 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Prendas Personalizadas</h3>
+        <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+          ¿Quieres un diseño único, estampado especial o combinación exacta? Completa tu idea y te asesoramos por WhatsApp con tu talla, color, costura y cotización.
+        </p>
+        <div class="mt-4 bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs text-blue-950 space-y-1.5">
+          <p class="font-bold">Tiempo de elaboración: 2 a 4 días hábiles.</p>
+          <p>Al abrir WhatsApp, recuerda adjuntar la imagen o referencia de tu diseño para cotizarte con precisión.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-3 shadow-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="customName" type="text" placeholder="Tu nombre *" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+          <select id="customSize" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+            <option value="S">Talla S (150-170 cm / 45-68 kg)</option>
+            <option value="M" selected>Talla M (170-183 cm / 68-80 kg)</option>
+            <option value="L">Talla L (183-196 cm / 80-96 kg)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="customColor" type="text" placeholder="Color de prenda (Ej: Azul Rey, Negro)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+          <input id="customStitch" type="text" placeholder="Color de costura (Ej: Negro, Blanco, Gris)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+        </div>
+        <input id="customImageFile" type="file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-azul-rey file:text-white file:font-semibold" />
+        <textarea id="customIdea" rows="3" placeholder="Describe tu idea, estampado o medidas (peso/estatura para asesoría)..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></textarea>
+        <button onclick="enviarPersonalizada()" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm transition">
+          Cotizar prenda personalizada por WhatsApp
+        </button>
+      </div>
+    </div>
+  </section>
+
   <!-- Gift Cards -->
-  <section id="gift-cards" class="px-4 pb-12">
+  <section id="gift-cards" class="px-4 py-12">
     <div class="max-w-6xl mx-auto bg-azul-rey text-white rounded-3xl p-8 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
       <div>
         <h3 class="text-3xl font-black">Gift Cards VOXA</h3>
