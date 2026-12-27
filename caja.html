@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caja VOXA SPORTSWEAR</title>
+  <link rel="icon" type="image/png" href="./logo-voxa.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --azul-rey: #0038A8; }
+    .bg-azul-rey { background-color: var(--azul-rey); }
+    .text-azul-rey { color: var(--azul-rey); }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <header class="bg-azul-rey text-white px-4 py-4 shadow">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="./logo-voxa.png" alt="VOXA" onerror="this.style.display='none'" class="h-9 bg-white rounded px-1.5 py-0.5" />
+        <div>
+          <h1 class="font-black text-lg leading-none">CAJA VOXA SPORTSWEAR</h1>
+          <p class="text-[11px] text-blue-100">Confirmación de pagos y descuento automático</p>
+        </div>
+      </div>
+      <button id="logoutBtn" onclick="logout()" class="hidden bg-white/15 hover:bg-white/25 text-xs font-bold px-3 py-2 rounded-lg">
+        Cerrar sesión
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8">
+    <!-- Login -->
+    <section id="loginBox" class="max-w-sm mx-auto bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <h2 class="font-black text-xl text-slate-900">Acceso de caja</h2>
+      <p class="text-xs text-slate-500">Inicia sesión con tu cuenta de administradora en Supabase.</p>
+      <input id="emailInput" type="email" placeholder="Correo administrador" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+      <input id="passwordInput" type="password" placeholder="Contraseña" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+      <button onclick="login()" class="w-full bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm">Entrar</button>
+      <p id="loginMsg" class="text-xs text-red-600"></p>
+    </section>
+
+    <!-- Panel de pedidos pendientes -->
+    <section id="panelBox" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-black text-slate-900">Pedidos Pendientes</h2>
+          <p class="text-xs text-slate-500">Al marcar <strong>Pagado</strong>, el trigger descuenta el stock en <code>variantes</code>.</p>
+        </div>
+        <button onclick="loadOrders()" class="bg-white border border-slate-300 hover:bg-slate-50 text-xs font-bold px-4 py-2 rounded-lg">
+          Actualizar lista
+        </button>
+      </div>
+
+      <div id="ordersList" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://gqheauiaudmjbdqxnvcs.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_oj-oawH7lYKCNfNlanaltw_CjN5x9Xy";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      togglePanel(Boolean(session));
+      if (session) loadOrders();
+    }
+
+    function togglePanel(loggedIn) {
+      document.getElementById("loginBox").classList.toggle("hidden", loggedIn);
+      document.getElementById("panelBox").classList.toggle("hidden", !loggedIn);
+      document.getElementById("logoutBtn").classList.toggle("hidden", !loggedIn);
+    }
+
+    window.login = async function() {
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      const msg = document.getElementById("loginMsg");
+      msg.textContent = "";
+
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        msg.textContent = "Correo o contraseña incorrectos.";
+        return;
+      }
+      togglePanel(true);
+      loadOrders();
+    };
+
+    window.logout = async function() {
+      await sb.auth.signOut();
+      togglePanel(false);
+    };
+
+    window.loadOrders = async function() {
+      const list = document.getElementById("ordersList");
+      list.innerHTML = `<p class="text-sm text-slate-500">Cargando pedidos...</p>`;
+
+      const { data, error } = await sb
+        .from("pedidos")
+        .select("*")
+        .eq("estado", "Pendiente")
+        .order("id", { ascending: false });
+
+      if (error) {
+        list.innerHTML = `<div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm">Error: ${error.message}</div>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        list.innerHTML = `<div class="bg-white border border-slate-200 p-6 rounded-xl text-center text-sm text-slate-500">No hay pedidos pendientes por confirmar.</div>`;
+        return;
+      }
+
+      list.innerHTML = data.map(p => {
+        const det = p.detalle_items || {};
+        const pago = det.pago || "No especificado";
+        const envio = det.envio || "";
+        const zona = det.zona ? ` (${det.zona})` : "";
+        const items = Array.isArray(det.items) ? det.items : (Array.isArray(det) ? det : []);
+        const itemsTxt = items.map(i => `${i.cantidad}x ${i.nombre} [${i.color} / Costura ${i.costura} / Talla ${i.talla}]`).join(" • ");
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-black text-azul-rey text-sm">#${p.codigo_pedido || p.id}</span>
+                <span class="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-full">Pendiente</span>
+              </div>
+              <p class="font-bold text-slate-900 text-sm">${p.cliente_nombre || "Cliente"} ${p.cliente_telefono ? "• " + p.cliente_telefono : ""}</p>
+              <p class="text-slate-600">Pago: <strong>${pago}</strong> • Entrega: <strong>${envio}${zona}</strong> • Total USD: <strong>$${Number(p.total_usd || 0).toFixed(2)}</strong></p>
+              <p class="text-slate-500">${itemsTxt || "Ver detalle en Supabase"}</p>
+            </div>
+            <button
+              id="btn-${p.id}"
+              onclick="markPaid(${p.id})"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shrink-0 transition"
+            >
+              Confirmar pago (Pagado)
+            </button>
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.markPaid = async function(id) {
+      const btn = document.getElementById(`btn-${id}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Confirmando...";
+      }
+
+      const { error } = await sb
+        .from("pedidos")
+        .update({ estado: "Pagado" })
+        .eq("id", id);
+
+      if (error) {
+        alert("No se pudo actualizar: " + error.message);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Confirmar pago (Pagado)";
+        }
+        return;
+      }
+
+      loadOrders();
+    };
+
+    checkSession();
+  </script>
+</body>
+</html>
