@@ -25,6 +25,20 @@
     .text-azul-rey { color: var(--azul-rey); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .carousel-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+    .carousel-track::-webkit-scrollbar { display: none; }
+    .carousel-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased">
@@ -103,7 +117,7 @@
           Ropa deportiva de alto rendimiento
         </h2>
         <p class="mt-2.5 text-blue-100 text-sm sm:text-base">
-          Prendas con protección UV, control anti-olor y compresión precisa. Elige tu talla y pide directo a nuestro WhatsApp.
+          Prendas con protección UV, control anti-olor y compresión precisa. Desliza los colores, haz zoom en cada detalle y pide directo a nuestro WhatsApp.
         </p>
       </div>
       <div class="bg-white/10 border border-white/20 rounded-2xl p-4 text-xs space-y-1 max-w-xs">
@@ -119,7 +133,7 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
       <div>
         <h3 id="catalogTitle" class="text-2xl font-black text-slate-900">Catálogo Completo</h3>
-        <p id="catalogSubtitle" class="text-xs text-slate-500">Filtra por línea o busca tu prenda.</p>
+        <p id="catalogSubtitle" class="text-xs text-slate-500">Filtra por línea, desliza entre colores o busca tu prenda.</p>
       </div>
     </div>
 
@@ -368,12 +382,59 @@
     </div>
   </aside>
 
+  <!-- Modal Lupita / Zoom -->
+  <div id="zoomModal" class="fixed inset-0 z-50 bg-black/90 hidden flex-col items-center justify-center p-4">
+    <div class="w-full max-w-3xl flex flex-wrap items-center justify-between text-white mb-3 gap-2">
+      <span id="zoomCaption" class="text-xs sm:text-sm font-bold truncate"></span>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" onclick="changeZoom(-0.5)" class="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 text-xs font-bold">-</button>
+        <span id="zoomLevelLabel" class="text-xs font-bold w-12 text-center">100%</span>
+        <button type="button" onclick="changeZoom(0.5)" class="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 text-xs font-bold">+</button>
+        <button type="button" onclick="resetZoom()" class="px-2.5 py-1.5 rounded bg-white/15 hover:bg-white/25 text-xs font-bold">1x</button>
+        <button type="button" onclick="closeZoomModal()" class="px-3 py-1.5 rounded bg-red-600 hover:bg-red-700 text-xs font-bold">Cerrar</button>
+      </div>
+    </div>
+    <div id="zoomViewport" class="relative w-full max-w-3xl aspect-square max-h-[75vh] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center">
+      <img id="zoomImg" src="" alt="" class="max-w-full max-h-full object-contain transition-transform duration-150 cursor-grab select-none touch-none" />
+      <button type="button" onclick="stepZoomSlide(-1)" aria-label="Anterior" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-slate-900 font-bold shadow">‹</button>
+      <button type="button" onclick="stepZoomSlide(1)" aria-label="Siguiente" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-slate-900 font-bold shadow">›</button>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = "https://gqheauiaudmjbdqxnvcs.supabase.co";
     const SUPABASE_KEY = "sb_publishable_oj-oawH7lYKCNfNlanaltw_CjN5x9Xy";
     const WHATSAPP_NUMBER = "584244716848";
 
     let TASA_EURO_BS = 56;
+
+    const PAYMENT_INFO = {
+      "Pago Móvil": {
+        titulo: "Datos de Pago Móvil (Tasa Euro del día)",
+        lineas: [
+          "Banco: Banco Venezolano de Crédito (0104)",
+          "Teléfono: 0424-471.68.48",
+          "Cédula: 32.135.819"
+        ],
+        copiar: "Pago Móvil | Banco Venezolano de Crédito (0104) | Tel: 0424-471.68.48 | CI: 32.135.819"
+      },
+      "Binance": {
+        titulo: "Datos de Binance Pay / USDT",
+        lineas: [
+          "Correo: vargasandersendanielaalejandra@gmail.com",
+          "Alias: danand",
+          "Pay ID: 1145266349"
+        ],
+        copiar: "Binance | Correo: vargasandersendanielaalejandra@gmail.com | Alias: danand | ID: 1145266349"
+      },
+      "Zinli": {
+        titulo: "Datos de Zinli",
+        lineas: [
+          "Correo: vargasandersendanielaalejandra@gmail.com"
+        ],
+        copiar: "Zinli | Correo: vargasandersendanielaalejandra@gmail.com"
+      }
+    };
 
     const SUBCATEGORIES = [
       "Franela de compresión",
@@ -440,6 +501,7 @@
     let currency = "USD";
     let activeGender = "Todas";
     let activeSubcat = "Todas";
+    const cardState = {};
 
     function handleLogoError(img) {
       img.classList.add("hidden");
@@ -474,6 +536,7 @@
       renderProducts();
       updateCartUI();
       updateShippingUI();
+      updatePaymentUI();
     };
 
     function renderSubcategories() {
@@ -525,6 +588,7 @@
           TASA_EURO_BS = Number(config.tasa_euro_bs);
         }
         updateRateLabels();
+        updatePaymentUI();
 
         const { data: productos, error: prodErr } = await sb.from("productos").select("*").eq("activo", true);
         if (prodErr) throw prodErr;
@@ -544,6 +608,72 @@
       } catch (err) {
         statusMsg.innerHTML = `<div class="max-w-md mx-auto bg-white p-6 rounded-xl border border-red-200 text-red-700 text-left">Error: ${err.message}</div>`;
       }
+    }
+
+    function parseExtraGallery(prod) {
+      const raw = prod.galeria_urls;
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw.filter(Boolean);
+      if (typeof raw === "string") {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed.filter(Boolean);
+        } catch (_) {}
+        return raw.split(",").map(s => s.trim()).filter(Boolean);
+      }
+      return [];
+    }
+
+    function groupVariantsByColor(vars, prod) {
+      const map = new Map();
+      const fallbackImg = prod.imagen_url || "./logo-voxa.png";
+
+      vars.forEach(v => {
+        const colorName = (v.color || "Estándar").trim();
+        if (!map.has(colorName)) {
+          map.set(colorName, {
+            color: colorName,
+            imagen_url: (v.imagen_url || v.foto_url || "").trim() || fallbackImg,
+            variants: []
+          });
+        }
+        const entry = map.get(colorName);
+        if (!entry.imagen_url && (v.imagen_url || v.foto_url)) {
+          entry.imagen_url = (v.imagen_url || v.foto_url).trim();
+        }
+        entry.variants.push(v);
+      });
+
+      if (map.size === 0) {
+        map.set("Estándar", {
+          color: "Estándar",
+          imagen_url: fallbackImg,
+          variants: [{ id: "UNICA", sku: "UNICA", color: "Estándar", talla: "Única", stock: 1 }]
+        });
+      }
+
+      const colorGroups = Array.from(map.values());
+      const extraGallery = parseExtraGallery(prod);
+      const slides = colorGroups.map(g => ({ url: g.imagen_url, color: g.color }));
+
+      extraGallery.forEach(url => {
+        if (!slides.some(s => s.url === url)) {
+          slides.push({ url, color: colorGroups[0].color });
+        }
+      });
+
+      return { colorGroups, slides };
+    }
+
+    function buildAvailabilityText(group) {
+      const parts = group.variants.map(v => {
+        const stock = Number(v.stock ?? 0);
+        const costura = v.color_costura ? `/${v.color_costura}` : "";
+        const talla = v.talla || "Única";
+        if (stock <= 0) return `${talla}${costura} (agotado)`;
+        return `${talla}${costura} (${stock} disp.)`;
+      });
+      return parts.join(" • ");
     }
 
     function renderProducts() {
@@ -573,34 +703,74 @@
 
       grid.innerHTML = filtered.map(prod => {
         const vars = allVariants.filter(v => String(v.producto_id) === String(prod.id));
-        const imgSrc = prod.imagen_url || "./logo-voxa.png";
+        const { colorGroups, slides } = groupVariantsByColor(vars, prod);
 
-        const varOptions = vars.length > 0
-          ? vars.map(v => {
-              const disabled = (v.stock ?? 0) <= 0 ? "disabled" : "";
-              const costuraTxt = v.color_costura ? ` — Costura ${v.color_costura}` : "";
-              const disenoTxt = v.diseno ? ` — ${v.diseno}` : "";
-              const label = `${v.color || "Color"}${costuraTxt}${disenoTxt} — Talla ${v.talla || "Única"} (${v.stock ?? 0} disp.)`;
-              return `<option value="${v.sku || v.id}" data-color="${v.color || "Estándar"}" data-costura="${v.color_costura || "Estándar"}" data-diseno="${v.diseno || "Estándar"}" data-talla="${v.talla || "Única"}" ${disabled}>${label}</option>`;
-            }).join("")
-          : `<option value="UNICA" data-color="Estándar" data-costura="Estándar" data-diseno="Estándar" data-talla="Única">Color / Talla Único</option>`;
+        const prevState = cardState[prod.id];
+        const colorIdx = (prevState && prevState.colorIndex < colorGroups.length) ? prevState.colorIndex : 0;
+        cardState[prod.id] = { colorIndex: colorIdx, colorGroups, slides };
+
+        const activeGroup = colorGroups[colorIdx];
+        const showArrows = slides.length > 1;
+
+        const slidesHtml = slides.map(s => `
+          <div class="carousel-slide">
+            <img src="${s.url}" alt="${prod.nombre} - ${s.color}" onerror="this.src='./logo-voxa.png'" class="w-full h-full object-cover select-none" />
+          </div>
+        `).join("");
+
+        const dotsHtml = showArrows
+          ? `<div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-full">
+               ${slides.map((_, i) => `<button type="button" onclick="goToSlide('${prod.id}', ${i})" id="dot-${prod.id}-${i}" class="w-2 h-2 rounded-full transition ${i === colorIdx ? 'bg-white scale-110' : 'bg-white/50'}"></button>`).join("")}
+             </div>`
+          : "";
+
+        const colorOptions = colorGroups.map((g, idx) => {
+          const totalStock = g.variants.reduce((sum, v) => sum + Number(v.stock ?? 0), 0);
+          return `<option value="${idx}" ${idx === colorIdx ? "selected" : ""}>${g.color} (${totalStock > 0 ? `${totalStock} en total` : "Agotado"})</option>`;
+        }).join("");
+
+        const sizeOptions = buildSizeOptionsHtml(activeGroup);
+        const availabilityHtml = buildAvailabilityText(activeGroup);
 
         return `
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
-            <div class="aspect-square bg-slate-100 overflow-hidden relative">
-              <img src="${imgSrc}" alt="${prod.nombre}" onerror="this.src='./logo-voxa.png'" class="w-full h-full object-cover" />
-              ${prod.categoria ? `<span class="absolute top-3 left-3 bg-white/95 text-azul-rey text-[11px] font-bold px-2.5 py-1 rounded-full">${prod.categoria}</span>` : ""}
+            <div class="aspect-square bg-slate-100 overflow-hidden relative group">
+              <div id="track-${prod.id}" onscroll="onCarouselScroll('${prod.id}')" class="carousel-track w-full h-full">
+                ${slidesHtml}
+              </div>
+              ${prod.categoria ? `<span class="pointer-events-none absolute top-3 left-3 bg-white/95 text-azul-rey text-[11px] font-bold px-2.5 py-1 rounded-full">${prod.categoria}</span>` : ""}
+              <span id="badge-color-${prod.id}" class="pointer-events-none absolute top-3 right-3 bg-slate-900/80 text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">${activeGroup.color}</span>
+              ${showArrows ? `
+                <button type="button" onclick="stepSlide('${prod.id}', -1)" aria-label="Anterior" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-900 font-bold shadow flex items-center justify-center hover:bg-white">‹</button>
+                <button type="button" onclick="stepSlide('${prod.id}', 1)" aria-label="Siguiente" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-900 font-bold shadow flex items-center justify-center hover:bg-white">›</button>
+              ` : ""}
+              <button type="button" onclick="openZoomModal('${prod.id}')" class="absolute bottom-3 right-3 bg-slate-900/85 hover:bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow">
+                🔍 Zoom
+              </button>
+              ${dotsHtml}
             </div>
+
             <div class="p-4 flex flex-col flex-1">
               <h3 class="font-bold text-slate-900 text-base">${prod.nombre}</h3>
-              <p class="text-xs text-slate-500 mt-1 flex-1">${prod.descripcion || ""}</p>
-              <p class="text-xl font-black text-azul-rey mt-3">${formatPrice(prod.precio_usd, prod.precio_eur)}</p>
+              <p class="text-xs text-slate-500 mt-1">${prod.descripcion || ""}</p>
+              <p class="text-xl font-black text-azul-rey mt-2.5">${formatPrice(prod.precio_usd, prod.precio_eur)}</p>
 
-              <div class="mt-3 space-y-2">
-                <select id="var-${prod.id}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50">
-                  ${varOptions}
+              <div id="avail-${prod.id}" class="mt-2 text-[11px] bg-blue-50 border border-blue-100 text-blue-950 rounded-lg px-2.5 py-2 leading-snug">
+                <strong class="font-bold">Disponibilidad (${activeGroup.color}):</strong> ${availabilityHtml}
+              </div>
+
+              <div class="mt-3 space-y-2 flex-1 flex flex-col justify-end">
+                <label class="block text-[11px] font-bold text-slate-600">Color (${colorGroups.length} disponibles)</label>
+                <select id="color-${prod.id}" onchange="selectColor('${prod.id}', Number(this.value))" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50 font-semibold">
+                  ${colorOptions}
                 </select>
-                <button onclick="addToCart('${prod.id}')" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-semibold py-2.5 rounded-lg text-xs transition">
+
+                <label class="block text-[11px] font-bold text-slate-600">Talla y costura</label>
+                <select id="var-${prod.id}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                  ${sizeOptions}
+                </select>
+
+                <button onclick="addToCart('${prod.id}')" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-semibold py-2.5 rounded-lg text-xs transition mt-1">
                   Agregar al carrito
                 </button>
               </div>
@@ -609,6 +779,190 @@
         `;
       }).join("");
     }
+
+    function buildSizeOptionsHtml(group) {
+      return group.variants.map(v => {
+        const stock = Number(v.stock ?? 0);
+        const disabled = stock <= 0 ? "disabled" : "";
+        const costuraTxt = v.color_costura ? ` — Costura ${v.color_costura}` : "";
+        const disenoTxt = v.diseno ? ` — ${v.diseno}` : "";
+        const estadoTxt = stock > 0 ? `${stock} disp.` : "AGOTADO";
+        const label = `Talla ${v.talla || "Única"}${costuraTxt}${disenoTxt} (${estadoTxt})`;
+        return `<option value="${v.sku || v.id}" data-color="${group.color}" data-costura="${v.color_costura || "Estándar"}" data-diseno="${v.diseno || "Estándar"}" data-talla="${v.talla || "Única"}" ${disabled}>${label}</option>`;
+      }).join("");
+    }
+
+    window.selectColor = function(prodId, colorIdx, syncScroll = true) {
+      const state = cardState[prodId];
+      if (!state || !state.colorGroups[colorIdx]) return;
+      state.colorIndex = colorIdx;
+      const group = state.colorGroups[colorIdx];
+
+      const colorSel = document.getElementById(`color-${prodId}`);
+      if (colorSel) colorSel.value = String(colorIdx);
+
+      const badge = document.getElementById(`badge-color-${prodId}`);
+      if (badge) badge.textContent = group.color;
+
+      const avail = document.getElementById(`avail-${prodId}`);
+      if (avail) {
+        avail.innerHTML = `<strong class="font-bold">Disponibilidad (${group.color}):</strong> ${buildAvailabilityText(group)}`;
+      }
+
+      const varSel = document.getElementById(`var-${prodId}`);
+      if (varSel) varSel.innerHTML = buildSizeOptionsHtml(group);
+
+      const slideIdx = state.slides.findIndex(s => s.color === group.color);
+      const targetSlide = slideIdx >= 0 ? slideIdx : colorIdx;
+      updateDots(prodId, targetSlide);
+
+      if (syncScroll) {
+        const track = document.getElementById(`track-${prodId}`);
+        if (track && targetSlide < state.slides.length) {
+          track.scrollTo({ left: targetSlide * track.clientWidth, behavior: "smooth" });
+        }
+      }
+    };
+
+    function updateDots(prodId, activeSlideIdx) {
+      const state = cardState[prodId];
+      if (!state) return;
+      state.slides.forEach((_, i) => {
+        const dot = document.getElementById(`dot-${prodId}-${i}`);
+        if (dot) {
+          dot.className = `w-2 h-2 rounded-full transition ${i === activeSlideIdx ? "bg-white scale-110" : "bg-white/50"}`;
+        }
+      });
+    }
+
+    window.goToSlide = function(prodId, slideIdx) {
+      const state = cardState[prodId];
+      const track = document.getElementById(`track-${prodId}`);
+      if (!state || !track) return;
+      const clamped = Math.max(0, Math.min(slideIdx, state.slides.length - 1));
+      track.scrollTo({ left: clamped * track.clientWidth, behavior: "smooth" });
+      const slide = state.slides[clamped];
+      if (slide) {
+        const colorIdx = state.colorGroups.findIndex(g => g.color === slide.color);
+        if (colorIdx >= 0) selectColor(prodId, colorIdx, false);
+      }
+      updateDots(prodId, clamped);
+    };
+
+    window.stepSlide = function(prodId, delta) {
+      const state = cardState[prodId];
+      const track = document.getElementById(`track-${prodId}`);
+      if (!state || !track || state.slides.length <= 1) return;
+      const current = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      const next = (current + delta + state.slides.length) % state.slides.length;
+      goToSlide(prodId, next);
+    };
+
+    let scrollTimers = {};
+    window.onCarouselScroll = function(prodId) {
+      clearTimeout(scrollTimers[prodId]);
+      scrollTimers[prodId] = setTimeout(() => {
+        const state = cardState[prodId];
+        const track = document.getElementById(`track-${prodId}`);
+        if (!state || !track) return;
+        const idx = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        updateDots(prodId, idx);
+        const slide = state.slides[idx];
+        if (slide) {
+          const colorIdx = state.colorGroups.findIndex(g => g.color === slide.color);
+          if (colorIdx >= 0 && colorIdx !== state.colorIndex) {
+            selectColor(prodId, colorIdx, false);
+          }
+        }
+      }, 90);
+    };
+
+    /* Modal Lupita / Zoom */
+    let zoomState = { prodId: null, index: 0, scale: 1, tx: 0, ty: 0, dragging: false, startX: 0, startY: 0 };
+
+    function applyZoomTransform() {
+      const img = document.getElementById("zoomImg");
+      const lbl = document.getElementById("zoomLevelLabel");
+      if (!img) return;
+      img.style.transform = `translate(${zoomState.tx}px, ${zoomState.ty}px) scale(${zoomState.scale})`;
+      if (lbl) lbl.textContent = `${Math.round(zoomState.scale * 100)}%`;
+    }
+
+    window.openZoomModal = function(prodId) {
+      const state = cardState[prodId];
+      if (!state || !state.slides.length) return;
+      const activeColor = state.colorGroups[state.colorIndex]?.color;
+      const slideIdx = state.slides.findIndex(s => s.color === activeColor);
+      zoomState = { prodId, index: slideIdx >= 0 ? slideIdx : 0, scale: 1, tx: 0, ty: 0, dragging: false, startX: 0, startY: 0 };
+      renderZoomSlide();
+      const modal = document.getElementById("zoomModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    window.closeZoomModal = function() {
+      const modal = document.getElementById("zoomModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    function renderZoomSlide() {
+      const state = cardState[zoomState.prodId];
+      const prod = allProducts.find(p => String(p.id) === String(zoomState.prodId));
+      if (!state) return;
+      const slide = state.slides[zoomState.index] || state.slides[0];
+      const img = document.getElementById("zoomImg");
+      const cap = document.getElementById("zoomCaption");
+      if (img) {
+        img.src = slide.url;
+        img.onerror = () => { img.src = "./logo-voxa.png"; };
+      }
+      if (cap) cap.textContent = `${prod?.nombre || "Prenda"} — Color ${slide.color} (${zoomState.index + 1}/${state.slides.length})`;
+      zoomState.scale = 1;
+      zoomState.tx = 0;
+      zoomState.ty = 0;
+      applyZoomTransform();
+    }
+
+    window.changeZoom = function(delta) {
+      zoomState.scale = Math.max(1, Math.min(3.5, zoomState.scale + delta));
+      if (zoomState.scale === 1) { zoomState.tx = 0; zoomState.ty = 0; }
+      applyZoomTransform();
+    };
+
+    window.resetZoom = function() {
+      zoomState.scale = 1;
+      zoomState.tx = 0;
+      zoomState.ty = 0;
+      applyZoomTransform();
+    };
+
+    window.stepZoomSlide = function(delta) {
+      const state = cardState[zoomState.prodId];
+      if (!state || !state.slides.length) return;
+      zoomState.index = (zoomState.index + delta + state.slides.length) % state.slides.length;
+      renderZoomSlide();
+      const colorIdx = state.colorGroups.findIndex(g => g.color === state.slides[zoomState.index].color);
+      if (colorIdx >= 0) selectColor(zoomState.prodId, colorIdx, true);
+    };
+
+    (() => {
+      const img = document.getElementById("zoomImg");
+      if (!img) return;
+      img.addEventListener("pointerdown", e => {
+        if (zoomState.scale <= 1) return;
+        zoomState.dragging = true;
+        zoomState.startX = e.clientX - zoomState.tx;
+        zoomState.startY = e.clientY - zoomState.ty;
+      });
+      window.addEventListener("pointermove", e => {
+        if (!zoomState.dragging) return;
+        zoomState.tx = e.clientX - zoomState.startX;
+        zoomState.ty = e.clientY - zoomState.startY;
+        applyZoomTransform();
+      });
+      window.addEventListener("pointerup", () => { zoomState.dragging = false; });
+    })();
 
     document.getElementById("searchInput").addEventListener("input", renderProducts);
 
@@ -625,6 +979,7 @@
       if (!prod) return;
       const sel = document.getElementById(`var-${prod.id}`);
       const opt = sel ? sel.options[sel.selectedIndex] : null;
+      if (opt && opt.disabled) return;
       const sku = sel ? sel.value : "UNICA";
       const color = opt?.dataset.color || "Estándar";
       const costura = opt?.dataset.costura || "Estándar";
@@ -723,6 +1078,20 @@
       }
     };
 
+    window.copyPaymentData = function() {
+      const method = document.getElementById("paymentMethod").value;
+      const info = PAYMENT_INFO[method];
+      if (!info || !navigator.clipboard) return;
+      navigator.clipboard.writeText(info.copiar).then(() => {
+        const btn = document.getElementById("copyPayBtn");
+        if (btn) {
+          const prev = btn.textContent;
+          btn.textContent = "¡Copiado!";
+          setTimeout(() => { btn.textContent = prev; }, 1500);
+        }
+      });
+    };
+
     window.updatePaymentUI = function() {
       const method = document.getElementById("paymentMethod").value;
       const notice = document.getElementById("paymentPolicyNotice");
@@ -734,9 +1103,20 @@
       proofWrap.classList.toggle("hidden", isCash);
 
       if (method === "Pago Móvil") {
-        dataText.innerHTML = `<p>Calculado a <strong>tasa Euro del día</strong> (Bs ${TASA_EURO_BS.toFixed(2)} / €1). Solicita o confirma datos en el chat.</p>`;
+        const info = PAYMENT_INFO["Pago Móvil"];
+        dataText.innerHTML = `
+          <p class="font-bold text-slate-900">${info.titulo}</p>
+          <p class="text-slate-600">Referencia actual: <strong>Bs ${TASA_EURO_BS.toFixed(2)} / €1</strong></p>
+          ${info.lineas.map(l => `<p>${l}</p>`).join("")}
+          <button id="copyPayBtn" type="button" onclick="copyPaymentData()" class="mt-1.5 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">Copiar datos</button>
+        `;
       } else if (method === "Binance" || method === "Zinli") {
-        dataText.innerHTML = `<p>Pago en divisas digitales (${method}). Envía captura del comprobante.</p>`;
+        const info = PAYMENT_INFO[method];
+        dataText.innerHTML = `
+          <p class="font-bold text-slate-900">${info.titulo}</p>
+          ${info.lineas.map(l => `<p>${l}</p>`).join("")}
+          <button id="copyPayBtn" type="button" onclick="copyPaymentData()" class="mt-1.5 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">Copiar datos</button>
+        `;
       } else {
         dataText.innerHTML = `<p>Pago en efectivo físico al coordinar entrega.</p>`;
       }
