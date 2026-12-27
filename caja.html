@@ -45,7 +45,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-2xl font-black text-slate-900">Pedidos Pendientes</h2>
-          <p class="text-xs text-slate-500">Al marcar <strong>Pagado</strong>, el trigger descuenta el stock en <code>variantes</code>.</p>
+          <p class="text-xs text-slate-500">Al marcar <strong>Pagado</strong>, se descuenta automáticamente el stock en <code>variantes</code>.</p>
         </div>
         <button onclick="loadOrders()" class="bg-white border border-slate-300 hover:bg-slate-50 text-xs font-bold px-4 py-2 rounded-lg">
           Actualizar lista
@@ -120,6 +120,7 @@
         const zona = det.zona ? ` (${det.zona})` : "";
         const items = Array.isArray(det.items) ? det.items : (Array.isArray(det) ? det : []);
         const itemsTxt = items.map(i => `${i.cantidad}x ${i.nombre} [${i.color} / Costura ${i.costura} / Talla ${i.talla}]`).join(" • ");
+        const safeId = encodeURIComponent(String(p.id));
 
         return `
           <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -134,8 +135,9 @@
             </div>
             <button
               id="btn-${p.id}"
-              onclick="markPaid(${p.id})"
-              class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shrink-0 transition"
+              type="button"
+              onclick="markPaid('${safeId}')"
+              class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-4 py-2.5 rounded-xl text-xs shrink-0 transition"
             >
               Confirmar pago (Pagado)
             </button>
@@ -144,17 +146,17 @@
       }).join("");
     };
 
-    window.markPaid = async function(id) {
+    window.markPaid = async function(encodedId) {
+      const id = decodeURIComponent(encodedId);
       const btn = document.getElementById(`btn-${id}`);
       if (btn) {
         btn.disabled = true;
         btn.textContent = "Confirmando...";
       }
 
-      const { error } = await sb
-        .from("pedidos")
-        .update({ estado: "Pagado" })
-        .eq("id", id);
+      const { data, error } = await sb.rpc("confirmar_pedido_y_descontar_stock", {
+        p_pedido_id: id
+      });
 
       if (error) {
         alert("No se pudo actualizar: " + error.message);
@@ -164,6 +166,21 @@
         }
         return;
       }
+
+      if (data && data.ok === false) {
+        alert(data.error || "No se pudo confirmar el pedido.");
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Confirmar pago (Pagado)";
+        }
+        return;
+      }
+
+      alert(
+        data?.message === "Ya estaba descontado"
+          ? "Este pedido ya tenía el stock descontado."
+          : "Pedido marcado como Pagado y stock descontado."
+      );
 
       loadOrders();
     };
