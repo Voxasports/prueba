@@ -4,11 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VOXA SPORTSWEAR | Catálogo Oficial</title>
-  <!-- Favicon con tu logo -->
   <link rel="icon" type="image/png" href="./logo-voxa.png" />
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -23,7 +20,6 @@
     .bg-azul-rey { background-color: var(--azul-rey); }
     .hover-bg-azul-rey:hover { background-color: var(--azul-rey-hover); }
     .text-azul-rey { color: var(--azul-rey); }
-    .border-azul-rey { border-color: var(--azul-rey); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -32,31 +28,40 @@
 
   <!-- Cintillo superior -->
   <div class="bg-[#002b82] text-white text-[11px] sm:text-xs font-medium py-2 px-4 text-center">
-    Envío nacional por MRW, Zoom y LAE &nbsp;•&nbsp; Delivery en Valencia <strong>GRATIS</strong> en compras mayores a $30 (zonas seleccionadas)
+    Envíos por MRW, Zoom y LAE &nbsp;•&nbsp; Delivery Valencia: gratis en zonas seleccionadas o &gt;$30 (divisas/Binance/Zinli) / $35 a tasa Euro en Bs
   </div>
 
-  <!-- Header Sticky -->
+  <!-- Header -->
   <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
     <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <!-- Logo oficial VOXA -->
       <a href="#catalogo" class="flex items-center gap-3">
         <img
+          id="brandLogo"
           src="./logo-voxa.png"
           alt="VOXA sportswear"
           class="h-11 sm:h-12 w-auto object-contain"
+          onerror="handleLogoError(this)"
         />
-        <span class="hidden md:inline-block text-[10px] font-bold text-slate-500 uppercase tracking-widest border-l border-slate-200 pl-3">
-          Rendimiento • UV • Anti-olor
+        <span id="brandLogoFallback" class="hidden items-center gap-2 bg-azul-rey text-white font-black px-3 py-2 rounded-lg text-sm tracking-tight">
+          VOXA SPORTSWEAR
         </span>
       </a>
 
-      <!-- Buscador + Carrito -->
-      <div class="flex items-center gap-2.5 w-full sm:w-auto">
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 text-xs font-bold">
+          <button id="currUsdBtn" onclick="setCurrency('USD')" class="px-2.5 py-1.5 rounded-md bg-azul-rey text-white transition">
+            Divisas / USD
+          </button>
+          <button id="currBsBtn" onclick="setCurrency('BS')" class="px-2.5 py-1.5 rounded-md text-slate-700 transition">
+            Bs
+          </button>
+        </div>
+
         <input
           id="searchInput"
           type="text"
           placeholder="Buscar prenda..."
-          class="w-full sm:w-52 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]"
+          class="flex-1 sm:w-44 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]"
         />
         <button
           id="openCartBtn"
@@ -68,276 +73,249 @@
       </div>
     </div>
 
-    <!-- Barra de navegación principal -->
-    <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar border-t border-slate-100 pt-2">
-      <button onclick="setSectionFilter('Todas')" class="nav-cat active px-3 py-1.5 rounded-full text-xs font-bold bg-azul-rey text-white shrink-0 transition">Todo</button>
-      <button onclick="setSectionFilter('Mujer')" class="nav-cat px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Mujer</button>
-      <button onclick="setSectionFilter('Hombre')" class="nav-cat px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Hombre</button>
-      <button onclick="setSectionFilter('Ofertas')" class="nav-cat px-3 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 shrink-0 transition">Ofertas</button>
+    <nav class="max-w-6xl mx-auto px-4 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar border-t border-slate-100 pt-2">
+      <button onclick="setGenderFilter('Todas')" id="gen-Todas" class="gen-btn px-3 py-1.5 rounded-full text-xs font-bold bg-azul-rey text-white shrink-0">Todo</button>
+      <button onclick="setGenderFilter('Mujer')" id="gen-Mujer" class="gen-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">Mujer</button>
+      <button onclick="setGenderFilter('Hombre')" id="gen-Hombre" class="gen-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">Hombre</button>
+      <button onclick="setGenderFilter('Ofertas')" id="gen-Ofertas" class="gen-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 shrink-0">Ofertas</button>
       <span class="text-slate-300 shrink-0">|</span>
-      <a href="#guia-tallas" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0 transition">Guía de Tallas</a>
-      <a href="#gift-cards" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0 transition">Gift Cards</a>
-      <a href="#mayoristas" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0 transition">Mayoristas</a>
-      <a href="#colaboraciones" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0 transition">Colaboraciones</a>
+      <a href="#personalizadas" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Personalizadas</a>
+      <a href="#guia-tallas" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Guía de Tallas</a>
+      <a href="#gift-cards" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Gift Cards</a>
+      <a href="#mayoristas" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Mayoristas</a>
+      <a href="#colaboraciones" class="px-3 py-1.5 rounded-full text-xs font-semibold text-azul-rey hover:bg-blue-50 shrink-0">Colaboraciones</a>
     </nav>
+
+    <div id="subcatBar" class="max-w-6xl mx-auto px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
   </header>
 
-  <!-- Hero Banner -->
-  <section class="bg-azul-rey text-white py-10 px-4">
+  <!-- Hero -->
+  <section class="bg-azul-rey text-white py-9 px-4">
     <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
       <div class="max-w-xl">
-        <span class="inline-block bg-white/15 text-blue-50 text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-3">
-          Nueva Colección VOXA
+        <span class="inline-block bg-white/15 text-blue-50 text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2.5">
+          VOXA SPORTSWEAR
         </span>
         <h2 class="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
           Ropa deportiva de alto rendimiento
         </h2>
-        <p class="mt-3 text-blue-100 text-sm sm:text-base">
-          Compresión precisa, telas con protección UV y control anti-olor. Elige tu categoría, calcula tu talla ideal y pide directo a nuestro WhatsApp.
+        <p class="mt-2.5 text-blue-100 text-sm sm:text-base">
+          Elige color, color de costura, talla y diseño. Consulta precios en divisas o Bs y paga directo por WhatsApp.
         </p>
-        <div class="mt-5 flex flex-wrap gap-3">
-          <a href="#catalogo" class="bg-white text-azul-rey font-bold px-5 py-2.5 rounded-lg text-sm hover:bg-blue-50 transition">Ver catálogo</a>
-          <a href="#guia-tallas" class="border border-white/40 text-white font-semibold px-5 py-2.5 rounded-lg text-sm hover:bg-white/10 transition">Calcular mi talla</a>
-        </div>
       </div>
-
-      <div class="grid grid-cols-2 gap-3 w-full md:w-auto text-xs">
-        <div class="bg-white/10 backdrop-blur rounded-xl p-3.5 border border-white/15">
-          <p class="font-bold text-white text-sm">Delivery Valencia</p>
-          <p class="text-blue-100 mt-0.5">Gratis en compras &gt; $30 en zonas seleccionadas.</p>
-        </div>
-        <div class="bg-white/10 backdrop-blur rounded-xl p-3.5 border border-white/15">
-          <p class="font-bold text-white text-sm">Envíos Nacionales</p>
-          <p class="text-blue-100 mt-0.5">MRW, Zoom y LAE a toda Venezuela.</p>
-        </div>
+      <div class="bg-white/10 border border-white/20 rounded-2xl p-4 text-xs space-y-1 max-w-xs">
+        <p class="font-bold text-white">Tasas de referencia (configurables)</p>
+        <p class="text-blue-100">Divisas / Bs: <strong id="rateUsdLabel"></strong></p>
+        <p class="text-blue-100">Promo Bs (equiv. $35 Euro): <strong id="rateEurLabel"></strong></p>
       </div>
     </div>
   </section>
 
-  <!-- Sección Catálogo -->
+  <!-- Catálogo -->
   <main id="catalogo" class="max-w-6xl mx-auto px-4 py-10">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
       <div>
-        <h3 class="text-2xl font-black text-slate-900">Catálogo VOXA</h3>
-        <p class="text-xs text-slate-500">Filtra por subcategoría o busca tu prenda favorita.</p>
+        <h3 id="catalogTitle" class="text-2xl font-black text-slate-900">Catálogo Completo</h3>
+        <p id="catalogSubtitle" class="text-xs text-slate-500">Filtra por línea o busca tu prenda.</p>
       </div>
-      <div id="categoryBar" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
     </div>
 
-    <div id="statusMsg" class="text-center py-12 text-slate-500 text-sm">
-      Cargando catálogo desde Supabase...
-    </div>
+    <div id="statusMsg" class="text-center py-12 text-slate-500 text-sm">Cargando catálogo desde Supabase...</div>
     <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
   </main>
 
-  <!-- Sección Guía de Tallas + Calculadora -->
-  <section id="guia-tallas" class="bg-white border-y border-slate-200 py-14 px-4">
-    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+  <!-- Prendas Personalizadas -->
+  <section id="personalizadas" class="bg-white border-y border-slate-200 py-14 px-4">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       <div>
-        <span class="text-xs font-bold uppercase tracking-wider text-azul-rey">Asesoría de ajuste</span>
-        <h3 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Guía de Tallas</h3>
-        <p class="text-sm text-slate-600 mt-2">
-          Nuestras prendas están confeccionadas en telas deportivas de alta elasticidad (como tela Seúl). Usa esta referencia rápida o calcula tu talla exacta con nuestro formulario.
+        <span class="text-xs font-bold uppercase tracking-wider text-azul-rey">Taller VOXA</span>
+        <h3 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Prendas Personalizadas</h3>
+        <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+          ¿Quieres un diseño único, estampado especial o combinación exacta? Completa tu idea y te asesoramos por WhatsApp con tu talla, color, costura y cotización.
         </p>
-
-        <div class="mt-6 overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-slate-700 text-xs uppercase">
-              <tr>
-                <th class="px-4 py-3 font-bold">Talla</th>
-                <th class="px-4 py-3 font-bold">Peso aprox. (kg)</th>
-                <th class="px-4 py-3 font-bold">Estatura aprox. (cm)</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200 text-slate-600">
-              <tr><td class="px-4 py-2.5 font-bold text-azul-rey">S</td><td class="px-4 py-2.5">50 – 62 kg</td><td class="px-4 py-2.5">155 – 170 cm</td></tr>
-              <tr><td class="px-4 py-2.5 font-bold text-azul-rey">M</td><td class="px-4 py-2.5">63 – 74 kg</td><td class="px-4 py-2.5">165 – 178 cm</td></tr>
-              <tr><td class="px-4 py-2.5 font-bold text-azul-rey">L</td><td class="px-4 py-2.5">75 – 86 kg</td><td class="px-4 py-2.5">172 – 185 cm</td></tr>
-              <tr><td class="px-4 py-2.5 font-bold text-azul-rey">XL</td><td class="px-4 py-2.5">87 – 102 kg</td><td class="px-4 py-2.5">178 – 195 cm</td></tr>
-            </tbody>
-          </table>
+        <div class="mt-4 bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs text-blue-950 space-y-1.5">
+          <p class="font-bold">Tiempo de elaboración: 2 a 4 días hábiles.</p>
+          <p>Al abrir WhatsApp, recuerda adjuntar la imagen o referencia de tu diseño para cotizarte con precisión.</p>
         </div>
       </div>
 
-      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-sm">
-        <h4 class="font-bold text-lg text-slate-900">¿Dudas con tu talla? Calcúlala aquí</h4>
-        <p class="text-xs text-slate-500 mt-1">Te damos un estimado al instante y puedes enviarnos tus medidas por WhatsApp para confirmarte.</p>
-
-        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Tu peso (kg)</label>
-            <input id="sizeWeight" type="number" min="35" max="150" placeholder="Ej: 68" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Tu estatura (cm)</label>
-            <input id="sizeHeight" type="number" min="140" max="220" placeholder="Ej: 172" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
-          </div>
-        </div>
-
-        <div class="mt-3">
-          <label class="block text-xs font-semibold text-slate-700 mb-1">¿Cómo te gusta que te quede?</label>
-          <select id="sizeFit" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0038A8]">
-            <option value="ajustada">Ajustada / Tipo compresión</option>
-            <option value="comoda">Normal / Más cómoda</option>
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-3 shadow-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="customName" type="text" placeholder="Tu nombre *" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+          <select id="customSize" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+            <option value="S">Talla S (150-170 cm / 45-68 kg)</option>
+            <option value="M" selected>Talla M (170-183 cm / 68-80 kg)</option>
+            <option value="L">Talla L (183-196 cm / 80-96 kg)</option>
           </select>
         </div>
-
-        <div class="mt-4 flex flex-col sm:flex-row gap-2.5">
-          <button onclick="calcularTalla()" class="flex-1 bg-azul-rey hover-bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm transition">
-            Ver talla sugerida
-          </button>
-          <button onclick="enviarTallaWhatsApp()" class="flex-1 bg-white border border-azul-rey text-azul-rey hover:bg-blue-50 font-bold py-2.5 rounded-lg text-sm transition">
-            Confirmar por WhatsApp
-          </button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="customColor" type="text" placeholder="Color de prenda (Ej: Azul Rey, Negro)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+          <input id="customStitch" type="text" placeholder="Color de costura (Ej: Negro, Blanco, Gris)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
         </div>
-
-        <div id="sizeResult" class="mt-4 hidden p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-sm text-slate-800"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Sección Gift Cards -->
-  <section id="gift-cards" class="py-14 px-4">
-    <div class="max-w-6xl mx-auto bg-azul-rey text-white rounded-3xl p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-      <div>
-        <span class="text-xs font-bold uppercase tracking-widest text-blue-200">Regala rendimiento</span>
-        <h3 class="text-3xl font-black mt-1">Gift Cards VOXA</h3>
-        <p class="text-sm text-blue-100 mt-3 leading-relaxed">
-          ¿No sabes qué talla o color regalar? Envía una tarjeta de regalo digital VOXA SPORTSWEAR. La persona podrá canjearla en cualquier prenda de nuestro catálogo.
-        </p>
-        <div class="mt-5 flex flex-wrap gap-2">
-          <span class="bg-white/15 px-3 py-1.5 rounded-lg text-xs font-bold">$15 USD</span>
-          <span class="bg-white/15 px-3 py-1.5 rounded-lg text-xs font-bold">$25 USD</span>
-          <span class="bg-white/15 px-3 py-1.5 rounded-lg text-xs font-bold">$35 USD</span>
-          <span class="bg-white/15 px-3 py-1.5 rounded-lg text-xs font-bold">$50 USD</span>
-        </div>
-      </div>
-
-      <div class="bg-white text-slate-800 rounded-2xl p-6 shadow-lg space-y-3">
-        <h4 class="font-bold text-base text-slate-900">Solicitar una Gift Card</h4>
-        <select id="gcAmount" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]">
-          <option value="$15 USD">Monto: $15 USD</option>
-          <option value="$25 USD" selected>Monto: $25 USD</option>
-          <option value="$35 USD">Monto: $35 USD</option>
-          <option value="$50 USD">Monto: $50 USD</option>
-          <option value="Monto personalizado">Otro monto personalizado</option>
-        </select>
-        <input id="gcFrom" type="text" placeholder="De parte de (tu nombre)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
-        <input id="gcTo" type="text" placeholder="Para (nombre de quien recibe)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
-        <button onclick="pedirGiftCard()" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm transition">
-          Pedir Gift Card por WhatsApp
+        <input id="customImageFile" type="file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-azul-rey file:text-white file:font-semibold" />
+        <textarea id="customIdea" rows="3" placeholder="Describe tu idea, estampado o medidas (peso/estatura para asesoría)..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></textarea>
+        <button onclick="enviarPersonalizada()" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm transition">
+          Cotizar prenda personalizada por WhatsApp
         </button>
       </div>
     </div>
   </section>
 
-  <!-- Sección Mayoristas & Colaboraciones -->
-  <section class="max-w-6xl mx-auto px-4 pb-16 grid grid-cols-1 lg:grid-cols-2 gap-8">
-    <div id="mayoristas" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col justify-between">
+  <!-- Guía de Tallas (S, M, L) -->
+  <section id="guia-tallas" class="py-14 px-4">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
       <div>
-        <span class="text-xs font-bold uppercase tracking-wider text-azul-rey">Ventas al mayor</span>
-        <h3 class="text-2xl font-black text-slate-900 mt-1">Pedidos Mayoristas</h3>
+        <span class="text-xs font-bold uppercase tracking-wider text-azul-rey">Compresión VOXA</span>
+        <h3 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Guía de Tallas (Sin XL)</h3>
         <p class="text-sm text-slate-600 mt-2">
-          ¿Tienes una tienda deportiva, gimnasio o quieres revender VOXA SPORTSWEAR? Escríbenos para enviarte nuestra lista de precios al mayor y cantidades mínimas.
+          Rangos oficiales para nuestras franelas de compresión y líneas de ajuste:
         </p>
-        <div class="mt-4 space-y-2.5">
-          <input id="whName" type="text" placeholder="Tu nombre o nombre de la tienda / gym" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
-          <input id="whCity" type="text" placeholder="Ciudad / Estado" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
-          <input id="whQty" type="text" placeholder="Cantidad aproximada de prendas (Ej: 12, 24, 50)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
+        <div class="mt-5 overflow-x-auto border border-slate-200 rounded-xl bg-white">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-700 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3 font-bold">Talla</th>
+                <th class="px-4 py-3 font-bold">Estatura</th>
+                <th class="px-4 py-3 font-bold">Peso</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-slate-600">
+              <tr><td class="px-4 py-2.5 font-bold text-azul-rey">S</td><td class="px-4 py-2.5">150 cm – 170 cm</td><td class="px-4 py-2.5">45 kg – 68 kg</td></tr>
+              <tr><td class="px-4 py-2.5 font-bold text-azul-rey">M</td><td class="px-4 py-2.5">170 cm – 183 cm</td><td class="px-4 py-2.5">68 kg – 80 kg</td></tr>
+              <tr><td class="px-4 py-2.5 font-bold text-azul-rey">L</td><td class="px-4 py-2.5">183 cm – 196 cm</td><td class="px-4 py-2.5">80 kg – 96 kg</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
-      <button onclick="pedirMayorista()" class="mt-4 w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm transition">
-        Solicitar lista mayorista por WhatsApp
-      </button>
-    </div>
 
-    <div id="colaboraciones" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col justify-between">
-      <div>
-        <span class="text-xs font-bold uppercase tracking-wider text-azul-rey">Atletas & Creadores</span>
-        <h3 class="text-2xl font-black text-slate-900 mt-1">Colaboraciones</h3>
-        <p class="text-sm text-slate-600 mt-2">
-          ¿Eres entrenador, atleta o creas contenido fitness? Cuéntanos sobre tu proyecto para evaluar colaboraciones e intercambios con VOXA SPORTSWEAR.
-        </p>
-        <div class="mt-4 space-y-2.5">
-          <input id="colName" type="text" placeholder="Tu nombre" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
-          <input id="colSocial" type="text" placeholder="Tu usuario de Instagram o TikTok (@...)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
-          <input id="colNote" type="text" placeholder="¿Qué haces? (Ej: Coach, runner, gym content)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]" />
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <h4 class="font-bold text-lg text-slate-900">Calculadora de talla</h4>
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="sizeWeight" type="number" min="35" max="150" placeholder="Peso (kg)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          <input id="sizeHeight" type="number" min="140" max="220" placeholder="Estatura (cm)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
         </div>
+        <select id="sizeFit" class="mt-3 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+          <option value="ajustada">Ajustada / Compresión</option>
+          <option value="comoda">Más cómoda / Regular</option>
+        </select>
+        <div class="mt-4 flex flex-col sm:flex-row gap-2.5">
+          <button onclick="calcularTalla()" class="flex-1 bg-azul-rey hover-bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm">Calcular talla</button>
+          <button onclick="enviarTallaWhatsApp()" class="flex-1 border border-azul-rey text-azul-rey font-bold py-2.5 rounded-lg text-sm hover:bg-blue-50">Consultar por WhatsApp</button>
+        </div>
+        <div id="sizeResult" class="mt-4 hidden p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-sm"></div>
       </div>
-      <button onclick="pedirColaboracion()" class="mt-4 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg text-sm transition">
-        Enviar propuesta por WhatsApp
-      </button>
     </div>
   </section>
 
-  <!-- Footer -->
-  <footer class="bg-slate-900 text-slate-400 text-xs py-8 px-4">
-    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-      <div class="flex items-center justify-center sm:justify-start gap-3">
-        <img src="./logo-voxa.png" alt="VOXA sportswear" class="h-8 w-auto object-contain bg-white rounded px-1.5 py-0.5" />
-        <p><strong class="text-white">VOXA SPORTSWEAR</strong> — Valencia, Carabobo, Venezuela. Envíos por MRW, Zoom y LAE.</p>
+  <!-- Gift Cards -->
+  <section id="gift-cards" class="px-4 pb-12">
+    <div class="max-w-6xl mx-auto bg-azul-rey text-white rounded-3xl p-8 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+      <div>
+        <h3 class="text-3xl font-black">Gift Cards VOXA</h3>
+        <p class="text-sm text-blue-100 mt-2">Regala rendimiento para cualquier prenda del catálogo.</p>
       </div>
-      <p>© 2026 VOXA SPORTSWEAR. Todos los derechos reservados.</p>
+      <div class="bg-white text-slate-800 rounded-2xl p-6 space-y-3">
+        <select id="gcAmount" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+          <option value="$15 USD">$15 USD</option>
+          <option value="$25 USD" selected>$25 USD</option>
+          <option value="$35 USD">$35 USD</option>
+          <option value="$50 USD">$50 USD</option>
+          <option value="Monto personalizado">Monto personalizado</option>
+        </select>
+        <input id="gcFrom" type="text" placeholder="De parte de" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        <input id="gcTo" type="text" placeholder="Para" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        <button onclick="pedirGiftCard()" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm">Solicitar por WhatsApp</button>
+      </div>
     </div>
-  </footer>
+  </section>
 
-  <!-- Drawer del Carrito -->
-  <div id="cartOverlay" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
-  <aside
-    id="cartDrawer"
-    class="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col"
-  >
-    <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-azul-rey text-white">
-      <div class="flex items-center gap-2.5">
-        <img src="./logo-voxa.png" alt="VOXA" class="h-7 w-auto bg-white rounded px-1 py-0.5" />
-        <h3 class="font-bold text-lg">Tu Pedido VOXA</h3>
+  <!-- Mayoristas y Colaboraciones -->
+  <section class="max-w-6xl mx-auto px-4 pb-16 grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div id="mayoristas" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+      <div class="space-y-2.5">
+        <h3 class="text-2xl font-black text-slate-900">Pedidos Mayoristas</h3>
+        <p class="text-sm text-slate-600">Tiendas, gimnasios y revendedores.</p>
+        <input id="whName" type="text" placeholder="Nombre o tienda/gym" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        <input id="whCity" type="text" placeholder="Ciudad / Estado" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        <input id="whQty" type="text" placeholder="Cantidad aproximada" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
       </div>
-      <button id="closeCartBtn" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
+      <button onclick="pedirMayorista()" class="mt-4 w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-2.5 rounded-lg text-sm">Solicitar cotización mayorista</button>
+    </div>
+
+    <div id="colaboraciones" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+      <div class="space-y-2.5">
+        <h3 class="text-2xl font-black text-slate-900">Colaboraciones</h3>
+        <p class="text-sm text-slate-600">Atletas, coaches y creadores de contenido.</p>
+        <input id="colName" type="text" placeholder="Tu nombre" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        <input id="colSocial" type="text" placeholder="Instagram o TikTok (@usuario)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        <input id="colNote" type="text" placeholder="Disciplina o propuesta" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+      </div>
+      <button onclick="pedirColaboracion()" class="mt-4 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg text-sm">Enviar propuesta por WhatsApp</button>
+    </div>
+  </section>
+
+  <!-- Drawer Carrito -->
+  <div id="cartOverlay" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
+  <aside id="cartDrawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-white z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 bg-azul-rey text-white flex items-center justify-between">
+      <h3 class="font-bold text-lg">Tu Pedido VOXA</h3>
+      <button id="closeCartBtn" class="text-2xl leading-none">&times;</button>
     </div>
 
     <div id="cartItems" class="flex-1 overflow-y-auto p-4 space-y-3">
       <p class="text-sm text-slate-400 text-center py-8">Tu carrito está vacío.</p>
     </div>
 
-    <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-3">
-      <div class="flex justify-between items-center text-base font-bold">
-        <span>Total en prendas:</span>
+    <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-3 overflow-y-auto max-h-[62vh]">
+      <div class="flex justify-between items-center font-bold">
+        <span>Total prendas:</span>
         <span id="cartTotal" class="text-azul-rey text-xl">$0.00</span>
       </div>
 
-      <div id="deliveryNote" class="text-[11px] bg-blue-50 border border-blue-100 text-blue-900 rounded-lg p-2.5 leading-snug">
-        <strong>Delivery en Valencia:</strong> aplica tarifa según la zona. ¡En compras <strong>mayores a $30</strong> tu delivery es <strong>GRATIS</strong> en zonas seleccionadas!
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-700">Método de entrega</label>
+        <select id="shippingMethod" onchange="updateShippingUI()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+          <option value="Delivery Valencia">Delivery en Valencia</option>
+          <option value="MRW">Envío nacional por MRW</option>
+          <option value="Zoom">Envío nacional por Zoom</option>
+          <option value="LAE">Envío nacional por LAE</option>
+        </select>
+
+        <div id="deliveryZoneBox" class="space-y-1.5">
+          <select id="deliveryZone" onchange="updateShippingUI()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></select>
+          <div id="zoneStatusMsg" class="text-[11px] rounded-lg p-2.5 border"></div>
+        </div>
       </div>
 
       <div class="space-y-2">
-        <select
-          id="shippingMethod"
-          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0038A8]"
-        >
-          <option value="Delivery en Valencia">Delivery en Valencia (tarifa según zona / gratis &gt;$30)</option>
-          <option value="Envío por MRW">Envío nacional por MRW</option>
-          <option value="Envío por Zoom">Envío nacional por Zoom</option>
-          <option value="Envío por LAE">Envío nacional por LAE</option>
+        <label class="block text-xs font-bold text-slate-700">Método de pago</label>
+        <select id="paymentMethod" onchange="updatePaymentUI()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+          <option value="Pago Móvil">Pago Móvil</option>
+          <option value="Binance">Binance</option>
+          <option value="Zinli">Zinli</option>
+          <option value="Efectivo Divisas">Efectivo Divisas (físico)</option>
+          <option value="Efectivo Bs">Efectivo Bs (físico)</option>
         </select>
 
-        <input
-          id="customerName"
-          type="text"
-          placeholder="Tu nombre y apellido *"
-          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]"
-        />
-        <input
-          id="customerPhone"
-          type="text"
-          placeholder="Tu WhatsApp / Teléfono (opcional)"
-          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0038A8]"
-        />
+        <div id="paymentDetailsBox" class="bg-white border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+          <div class="bg-amber-50 border border-amber-300 text-amber-950 rounded-lg p-2.5 font-medium leading-snug">
+            Recuerde: Antes de proceder con el pago, por favor, verifique cuidadosamente la información del destinatario. No asumimos responsabilidad por pagos realizados a la persona o cuenta incorrecta. ⚠️
+          </div>
+          <div id="paymentPolicyNotice" class="hidden bg-blue-50 border border-blue-200 text-blue-950 rounded-lg p-2.5 leading-snug">
+            Los pagos por <strong>Pago Móvil</strong> se calculan a la <strong>tasa Euro del día</strong>. Si el monto transferido no coincide con el cálculo exacto, te pediremos cubrir la diferencia; por seguridad, el delivery o envío se coordina una vez verificado el pago completo.
+          </div>
+          <div id="paymentDataText" class="text-slate-700 space-y-0.5"></div>
+          <div id="proofUploadWrap">
+            <label class="block font-semibold text-slate-700 mb-1">Adjuntar comprobante de pago</label>
+            <input id="paymentProof" type="file" accept="image/*,.pdf" class="w-full text-xs text-slate-600" />
+          </div>
+        </div>
       </div>
 
-      <button
-        id="checkoutBtn"
-        class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2 disabled:opacity-50"
-      >
+      <input id="customerName" type="text" placeholder="Tu nombre y apellido *" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+      <input id="customerPhone" type="text" placeholder="Tu WhatsApp / Teléfono (opcional)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+
+      <button id="checkoutBtn" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-3 rounded-lg text-sm transition disabled:opacity-50">
         Finalizar pedido por WhatsApp
       </button>
       <p id="checkoutFeedback" class="text-xs text-center text-slate-500"></p>
@@ -349,172 +327,224 @@
     const SUPABASE_KEY = "sb_publishable_oj-oawH7lYKCNfNlanaltw_CjN5x9Xy";
     const WHATSAPP_NUMBER = "584244716848";
 
+    const TASA_BS_POR_USD = 52;
+    const TASA_EURO_BS = 56;
+
+    const SUBCATEGORIES = [
+      "Franela de compresión",
+      "Manga 0 de compresión",
+      "Sudadera de compresión",
+      "Franela extra compresión vol.1",
+      "Short con licra",
+      "Mono track vol.1",
+      "Linea oversized vol.1",
+      "Monos oversized core",
+      "Franelilla extra oversized",
+      "Accesorios",
+      "Suplementos"
+    ];
+
+    const STITCH_COLORS = ["Negro", "Blanco", "Azul Rey", "Gris", "Rojo", "Sin costura contrastada"];
+
+    const DELIVERY_ZONES = [
+      { name: "Av Bolívar norte hasta Farmatodo", type: "free" },
+      { name: "Bella Florida", type: "promo30" },
+      { name: "Bella Vista", type: "promo30" },
+      { name: "Bello Monte Valencia", type: "free" },
+      { name: "Bucares", type: "paid" },
+      { name: "Campo Carabobo", type: "paid" },
+      { name: "Central Tacarigua", type: "paid" },
+      { name: "Centro de Valencia", type: "free" },
+      { name: "Ciudad Alianza", type: "promo30" },
+      { name: "Ciudad Chávez", type: "free" },
+      { name: "Ciudad Plaza", type: "free" },
+      { name: "Flor Amarillo", type: "promo30" },
+      { name: "Fundación Mendoza", type: "free" },
+      { name: "Guacara", type: "promo30" },
+      { name: "Güigüe", type: "paid" },
+      { name: "Isabelica", type: "free" },
+      { name: "La Bocaina", type: "free" },
+      { name: "La Florida", type: "promo30" },
+      { name: "La Quizanda", type: "free" },
+      { name: "La Trigaleña", type: "promo30" },
+      { name: "La Viña", type: "promo30" },
+      { name: "Las Chimeneas", type: "promo30" },
+      { name: "Lomas de Funval", type: "promo30" },
+      { name: "Los Guayos", type: "promo30" },
+      { name: "Mañongo", type: "promo30" },
+      { name: "Mariara", type: "paid" },
+      { name: "Michelena", type: "free" },
+      { name: "Monumental", type: "free" },
+      { name: "Naguanagua", type: "promo30" },
+      { name: "Parque Valencia", type: "free" },
+      { name: "Plaza de Toros", type: "free" },
+      { name: "Prebo", type: "promo30" },
+      { name: "Puente El Boquete", type: "promo30" },
+      { name: "Ruiz Pineda", type: "promo30" },
+      { name: "San Blas", type: "free" },
+      { name: "San Diego", type: "promo30" },
+      { name: "San Joaquín", type: "paid" },
+      { name: "Santa Rosa", type: "free" },
+      { name: "Tocuyito", type: "paid" },
+      { name: "Trigal", type: "promo30" }
+    ].sort((a, b) => a.name.localeCompare(b.name, "es"));
+
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let allProducts = [];
     let allVariants = [];
     let cart = [];
-    let activeCategory = "Todas";
+    let currency = "USD";
+    let activeGender = "Todas";
+    let activeSubcat = "Todas";
 
-    const productsGrid = document.getElementById("productsGrid");
-    const statusMsg = document.getElementById("statusMsg");
-    const categoryBar = document.getElementById("categoryBar");
-    const searchInput = document.getElementById("searchInput");
-    const cartCount = document.getElementById("cartCount");
-    const cartItems = document.getElementById("cartItems");
-    const cartTotal = document.getElementById("cartTotal");
-    const deliveryNote = document.getElementById("deliveryNote");
-    const cartOverlay = document.getElementById("cartOverlay");
-    const cartDrawer = document.getElementById("cartDrawer");
-    const openCartBtn = document.getElementById("openCartBtn");
-    const closeCartBtn = document.getElementById("closeCartBtn");
-    const checkoutBtn = document.getElementById("checkoutBtn");
-    const checkoutFeedback = document.getElementById("checkoutFeedback");
+    function handleLogoError(img) {
+      img.classList.add("hidden");
+      const fb = document.getElementById("brandLogoFallback");
+      fb.classList.remove("hidden");
+      fb.classList.add("inline-flex");
+    }
 
-    function toggleCart(open) {
-      if (open) {
-        cartOverlay.classList.remove("hidden");
-        cartDrawer.classList.remove("translate-x-full");
+    function formatPrice(usd) {
+      const n = Number(usd || 0);
+      if (currency === "BS") {
+        return `Bs ${(n * TASA_BS_POR_USD).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+      return `$${n.toFixed(2)}`;
+    }
+
+    window.setCurrency = function(curr) {
+      currency = curr;
+      document.getElementById("currUsdBtn").className = curr === "USD"
+        ? "px-2.5 py-1.5 rounded-md bg-azul-rey text-white transition"
+        : "px-2.5 py-1.5 rounded-md text-slate-700 transition";
+      document.getElementById("currBsBtn").className = curr === "BS"
+        ? "px-2.5 py-1.5 rounded-md bg-azul-rey text-white transition"
+        : "px-2.5 py-1.5 rounded-md text-slate-700 transition";
+      renderProducts();
+      updateCartUI();
+      updateShippingUI();
+    };
+
+    function renderSubcategories() {
+      const bar = document.getElementById("subcatBar");
+      if (activeGender === "Mujer" || activeGender === "Hombre") {
+        const list = ["Todas", ...SUBCATEGORIES];
+        bar.innerHTML = list.map(sub => `
+          <button onclick="setSubcat('${sub}')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold shrink-0 transition ${
+            activeSubcat === sub ? "bg-blue-900 text-white" : "bg-blue-50 text-azul-rey hover:bg-blue-100"
+          }">${sub}</button>
+        `).join("");
       } else {
-        cartOverlay.classList.add("hidden");
-        cartDrawer.classList.add("translate-x-full");
+        bar.innerHTML = "";
       }
     }
-    openCartBtn.addEventListener("click", () => toggleCart(true));
-    closeCartBtn.addEventListener("click", () => toggleCart(false));
-    cartOverlay.addEventListener("click", () => toggleCart(false));
 
-    window.setSectionFilter = function(filter) {
-      activeCategory = filter;
-      document.querySelectorAll(".nav-cat").forEach(btn => {
-        const isMatch = btn.textContent.includes(filter) || (filter === "Todas" && btn.textContent === "Todo");
-        btn.className = isMatch
-          ? "nav-cat active px-3 py-1.5 rounded-full text-xs font-bold bg-azul-rey text-white shrink-0 transition"
-          : (btn.textContent.includes("Ofertas")
-              ? "nav-cat px-3 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 shrink-0 transition"
-              : "nav-cat px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition");
+    window.setGenderFilter = function(gender) {
+      activeGender = gender;
+      activeSubcat = "Todas";
+      document.querySelectorAll(".gen-btn").forEach(btn => {
+        const isActive = btn.id === `gen-${gender}`;
+        btn.className = isActive
+          ? "gen-btn px-3 py-1.5 rounded-full text-xs font-bold bg-azul-rey text-white shrink-0"
+          : (gender === "Ofertas" && btn.id === "gen-Ofertas"
+              ? "gen-btn px-3 py-1.5 rounded-full text-xs font-bold bg-red-600 text-white shrink-0"
+              : "gen-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0");
       });
+      document.getElementById("catalogTitle").textContent = gender === "Todas" ? "Catálogo Completo" : `VOXA ${gender}`;
+      renderSubcategories();
       renderProducts();
-      document.getElementById("catalogo").scrollIntoView({ behavior: "smooth" });
+    };
+
+    window.setSubcat = function(sub) {
+      activeSubcat = sub;
+      renderSubcategories();
+      renderProducts();
     };
 
     async function loadCatalog() {
+      const statusMsg = document.getElementById("statusMsg");
+      const productsGrid = document.getElementById("productsGrid");
       try {
-        const { data: productos, error: prodErr } = await sb
-          .from("productos")
-          .select("*")
-          .eq("activo", true);
-
+        const { data: productos, error: prodErr } = await sb.from("productos").select("*").eq("activo", true);
         if (prodErr) throw prodErr;
-
-        const { data: variantes, error: varErr } = await sb
-          .from("variantes")
-          .select("*");
-
+        const { data: variantes, error: varErr } = await sb.from("variantes").select("*");
         if (varErr) throw varErr;
 
         allProducts = productos || [];
         allVariants = variantes || [];
 
         if (allProducts.length === 0) {
-          statusMsg.innerHTML = `
-            <div class="max-w-md mx-auto bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-              <p class="font-bold text-slate-700 mb-2">Aún no hay productos activos en tu tabla</p>
-              <p class="text-xs text-slate-500">Carga tu primera prenda en Supabase &gt; <strong>productos</strong> con <code>activo = true</code> y recarga esta página.</p>
-            </div>`;
+          statusMsg.innerHTML = `<div class="max-w-md mx-auto bg-white p-6 rounded-xl border border-slate-200">Aún no hay productos activos en Supabase.</div>`;
           return;
         }
-
-        renderCategories();
         renderProducts();
         statusMsg.classList.add("hidden");
         productsGrid.classList.remove("hidden");
       } catch (err) {
-        console.error(err);
-        statusMsg.innerHTML = `
-          <div class="max-w-md mx-auto bg-white p-6 rounded-xl border border-red-200 shadow-sm text-left">
-            <p class="font-bold text-red-700 mb-1">No se pudo conectar con las tablas de Supabase</p>
-            <p class="text-xs text-slate-600 mb-2">Detalle: ${err.message || "Error de permisos RLS"}</p>
-          </div>`;
+        statusMsg.innerHTML = `<div class="max-w-md mx-auto bg-white p-6 rounded-xl border border-red-200 text-red-700 text-left">Error: ${err.message}</div>`;
       }
-    }
-
-    function renderCategories() {
-      const cats = ["Todas", ...new Set(allProducts.map(p => p.categoria).filter(Boolean))];
-      categoryBar.innerHTML = cats.map(cat => `
-        <button
-          onclick="activeCategory='${cat}'; renderCategories(); renderProducts();"
-          class="px-3 py-1 rounded-full text-xs font-semibold transition shrink-0 ${
-            cat === activeCategory
-              ? "bg-azul-rey text-white"
-              : "bg-slate-200/70 text-slate-700 hover:bg-slate-200"
-          }"
-        >${cat}</button>
-      `).join("");
     }
 
     function renderProducts() {
-      const query = searchInput.value.trim().toLowerCase();
+      const grid = document.getElementById("productsGrid");
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+
       const filtered = allProducts.filter(p => {
         const cat = (p.categoria || "").toLowerCase();
+        const gen = (p.genero || "").toLowerCase();
         const nom = (p.nombre || "").toLowerCase();
         const desc = (p.descripcion || "").toLowerCase();
-        const gen = (p.genero || "").toLowerCase();
 
-        let matchCat = true;
-        if (activeCategory === "Mujer") {
-          matchCat = gen.includes("mujer") || gen.includes("dama") || cat.includes("mujer") || nom.includes("mujer") || desc.includes("mujer") || gen.includes("unisex");
-        } else if (activeCategory === "Hombre") {
-          matchCat = gen.includes("hombre") || gen.includes("caballero") || cat.includes("hombre") || nom.includes("hombre") || desc.includes("hombre") || gen.includes("unisex");
-        } else if (activeCategory === "Ofertas") {
-          matchCat = Boolean(p.en_oferta) || cat.includes("oferta") || nom.includes("oferta") || nom.includes("promo");
-        } else if (activeCategory !== "Todas") {
-          matchCat = p.categoria === activeCategory;
-        }
+        let matchGender = true;
+        if (activeGender === "Mujer") matchGender = gen.includes("mujer") || gen.includes("dama") || gen.includes("unisex") || cat.includes("mujer");
+        else if (activeGender === "Hombre") matchGender = gen.includes("hombre") || gen.includes("caballero") || gen.includes("unisex") || cat.includes("hombre");
+        else if (activeGender === "Ofertas") matchGender = Boolean(p.en_oferta) || cat.includes("oferta");
 
+        const matchSub = activeSubcat === "Todas" || cat.includes(activeSubcat.toLowerCase()) || nom.includes(activeSubcat.toLowerCase());
         const matchQuery = nom.includes(query) || desc.includes(query) || cat.includes(query);
-        return matchCat && matchQuery;
+        return matchGender && matchSub && matchQuery;
       });
 
       if (filtered.length === 0) {
-        productsGrid.innerHTML = `<p class="col-span-full text-center text-slate-500 py-10 text-sm">No hay prendas en "${activeCategory}" todavía. ¡Prueba ver "Todo"!</p>`;
+        grid.innerHTML = `<p class="col-span-full text-center text-slate-500 py-10 text-sm">No hay prendas en este filtro todavía.</p>`;
         return;
       }
 
-      productsGrid.innerHTML = filtered.map(prod => {
+      grid.innerHTML = filtered.map(prod => {
         const vars = allVariants.filter(v => String(v.producto_id) === String(prod.id));
         const imgSrc = prod.imagen_url || "./logo-voxa.png";
-        const isOffer = Boolean(prod.en_oferta) || (prod.categoria || "").toLowerCase().includes("oferta");
 
-        const optionsHtml = vars.length > 0
+        const varOptions = vars.length > 0
           ? vars.map(v => {
               const disabled = (v.stock ?? 0) <= 0 ? "disabled" : "";
-              const label = `${v.color || ""} ${v.talla ? "— Talla " + v.talla : ""} (${v.stock ?? 0} disp.)`;
-              return `<option value="${v.sku || v.id}" ${disabled}>${label}</option>`;
+              const label = `${v.color || "Color"} — Talla ${v.talla || "Única"} (${v.stock ?? 0} disp.)`;
+              return `<option value="${v.sku || v.id}" data-color="${v.color || ""}" data-talla="${v.talla || ""}" ${disabled}>${label}</option>`;
             }).join("")
-          : `<option value="UNICA">Talla / Color Único</option>`;
+          : `<option value="UNICA" data-color="Estándar" data-talla="Única">Color / Talla Único</option>`;
+
+        const stitchOptions = STITCH_COLORS.map(c => `<option value="${c}">Costura: ${c}</option>`).join("");
 
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
             <div class="aspect-square bg-slate-100 overflow-hidden relative">
-              <img src="${imgSrc}" alt="${prod.nombre}" class="w-full h-full object-cover" />
-              ${prod.categoria ? `<span class="absolute top-3 left-3 bg-white/95 text-azul-rey text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">${prod.categoria}</span>` : ""}
-              ${isOffer ? `<span class="absolute top-3 right-3 bg-red-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">OFERTA</span>` : ""}
+              <img src="${imgSrc}" alt="${prod.nombre}" onerror="this.src='./logo-voxa.png'" class="w-full h-full object-cover" />
+              ${prod.categoria ? `<span class="absolute top-3 left-3 bg-white/95 text-azul-rey text-[11px] font-bold px-2.5 py-1 rounded-full">${prod.categoria}</span>` : ""}
             </div>
             <div class="p-4 flex flex-col flex-1">
-              <h3 class="font-bold text-slate-900 text-base leading-snug">${prod.nombre}</h3>
-              <p class="text-xs text-slate-500 mt-1 line-clamp-2 flex-1">${prod.descripcion || "Prenda deportiva VOXA de alto rendimiento."}</p>
-              <div class="mt-3 flex items-center justify-between">
-                <span class="text-xl font-black text-azul-rey">$${Number(prod.precio_usd || 0).toFixed(2)}</span>
-              </div>
+              <h3 class="font-bold text-slate-900 text-base">${prod.nombre}</h3>
+              <p class="text-xs text-slate-500 mt-1 flex-1">${prod.descripcion || ""}</p>
+              <p class="text-xl font-black text-azul-rey mt-3">${formatPrice(prod.precio_usd)}</p>
+
               <div class="mt-3 space-y-2">
-                <select id="var-${prod.id}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0038A8]">
-                  ${optionsHtml}
+                <select id="var-${prod.id}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50">
+                  ${varOptions}
                 </select>
-                <button
-                  onclick="addToCart('${prod.id}')"
-                  class="w-full bg-azul-rey hover-bg-azul-rey text-white font-semibold py-2.5 rounded-lg text-xs transition"
-                >
+                <select id="stitch-${prod.id}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50">
+                  ${stitchOptions}
+                </select>
+                <input id="design-${prod.id}" type="text" placeholder="Diseño / estampado (opcional)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white" />
+                <button onclick="addToCart('${prod.id}')" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-semibold py-2.5 rounded-lg text-xs transition">
                   Agregar al carrito
                 </button>
               </div>
@@ -524,36 +554,34 @@
       }).join("");
     }
 
-    searchInput.addEventListener("input", renderProducts);
+    document.getElementById("searchInput").addEventListener("input", renderProducts);
+
+    function toggleCart(open) {
+      document.getElementById("cartOverlay").classList.toggle("hidden", !open);
+      document.getElementById("cartDrawer").classList.toggle("translate-x-full", !open);
+    }
+    document.getElementById("openCartBtn").addEventListener("click", () => toggleCart(true));
+    document.getElementById("closeCartBtn").addEventListener("click", () => toggleCart(false));
+    document.getElementById("cartOverlay").addEventListener("click", () => toggleCart(false));
 
     window.addToCart = function(productId) {
       const prod = allProducts.find(p => String(p.id) === String(productId));
       if (!prod) return;
+      const varSel = document.getElementById(`var-${productId}`);
+      const stitchSel = document.getElementById(`stitch-${productId}`);
+      const designInp = document.getElementById(`design-${productId}`);
 
-      const select = document.getElementById(`var-${productId}`);
-      const selectedSku = select ? select.value : "UNICA";
-      const variant = allVariants.find(v => (v.sku || String(v.id)) === String(selectedSku));
+      const opt = varSel?.options[varSel.selectedIndex];
+      const sku = varSel?.value || "UNICA";
+      const color = opt?.dataset?.color || "Estándar";
+      const talla = opt?.dataset?.talla || "Única";
+      const costura = stitchSel?.value || "Negro";
+      const diseno = (designInp?.value || "").trim() || "Estándar";
 
-      if (variant && (variant.stock ?? 0) <= 0) {
-        alert("Esta talla/color está agotada.");
-        return;
-      }
-
-      const key = `${productId}-${selectedSku}`;
-      const existing = cart.find(item => item.key === key);
-      if (existing) {
-        existing.cantidad += 1;
-      } else {
-        cart.push({
-          key,
-          producto_id: prod.id,
-          sku: selectedSku,
-          nombre: prod.nombre,
-          detalle: variant ? `${variant.color || ""} ${variant.talla ? "Talla " + variant.talla : ""}`.trim() : "Estándar",
-          precio_usd: Number(prod.precio_usd || 0),
-          cantidad: 1
-        });
-      }
+      const key = `${productId}-${sku}-${costura}-${diseno}`;
+      const existing = cart.find(i => i.key === key);
+      if (existing) existing.cantidad += 1;
+      else cart.push({ key, producto_id: prod.id, sku, nombre: prod.nombre, color, talla, costura, diseno, precio_usd: Number(prod.precio_usd || 0), cantidad: 1 });
 
       updateCartUI();
       toggleCart(true);
@@ -563,67 +591,119 @@
       const item = cart.find(i => i.key === key);
       if (!item) return;
       item.cantidad += delta;
-      if (item.cantidad <= 0) {
-        cart = cart.filter(i => i.key !== key);
-      }
+      if (item.cantidad <= 0) cart = cart.filter(i => i.key !== key);
       updateCartUI();
     };
 
-    function updateCartUI() {
-      const totalItems = cart.reduce((sum, i) => sum + i.cantidad, 0);
-      const totalUsd = cart.reduce((sum, i) => sum + (i.precio_usd * i.cantidad), 0);
-
-      cartCount.textContent = totalItems;
-      cartTotal.textContent = `$${totalUsd.toFixed(2)}`;
-
-      if (totalUsd > 30) {
-        deliveryNote.className = "text-[11px] bg-green-50 border border-green-200 text-green-800 rounded-lg p-2.5 leading-snug";
-        deliveryNote.innerHTML = `<strong>¡Calificas para delivery GRATIS!</strong> En zonas seleccionadas de Valencia (compras mayores a $30).`;
-      } else {
-        const faltan = (30.01 - totalUsd).toFixed(2);
-        deliveryNote.className = "text-[11px] bg-blue-50 border border-blue-100 text-blue-900 rounded-lg p-2.5 leading-snug";
-        deliveryNote.innerHTML = `<strong>Delivery en Valencia:</strong> aplica tarifa según la zona. ¡Por compras <strong>mayores a $30</strong> es GRATIS en zonas seleccionadas! ${totalUsd > 0 ? `(Te faltan $${faltan})` : ""}`;
-      }
-
-      if (cart.length === 0) {
-        cartItems.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Tu carrito está vacío.</p>`;
-        return;
-      }
-
-      cartItems.innerHTML = cart.map(item => `
-        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="font-bold text-sm text-slate-900 truncate">${item.nombre}</p>
-            <p class="text-xs text-slate-500">${item.detalle} • $${item.precio_usd.toFixed(2)}</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button onclick="changeQty('${item.key}', -1)" class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 font-bold text-sm">-</button>
-            <span class="text-sm font-semibold w-5 text-center">${item.cantidad}</span>
-            <button onclick="changeQty('${item.key}', 1)" class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 font-bold text-sm">+</button>
-          </div>
-        </div>
-      `).join("");
+    function getCartTotalUsd() {
+      return cart.reduce((sum, i) => sum + i.precio_usd * i.cantidad, 0);
     }
 
-    checkoutBtn.addEventListener("click", async () => {
+    function updateCartUI() {
+      const count = cart.reduce((s, i) => s + i.cantidad, 0);
+      const totalUsd = getCartTotalUsd();
+      document.getElementById("cartCount").textContent = count;
+      document.getElementById("cartTotal").textContent = formatPrice(totalUsd);
+
+      const container = document.getElementById("cartItems");
       if (cart.length === 0) {
-        checkoutFeedback.textContent = "Agrega al menos una prenda primero.";
+        container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Tu carrito está vacío.</p>`;
+      } else {
+        container.innerHTML = cart.map(item => `
+          <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="text-xs min-w-0">
+              <p class="font-bold text-slate-900 truncate">${item.nombre}</p>
+              <p class="text-slate-500">Color: ${item.color} • Talla: ${item.talla}</p>
+              <p class="text-slate-500">Costura: ${item.costura} • Diseño: ${item.diseno}</p>
+              <p class="text-azul-rey font-semibold mt-0.5">${formatPrice(item.precio_usd * item.cantidad)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="changeQty('${item.key}', -1)" class="w-7 h-7 rounded bg-slate-100 font-bold">-</button>
+              <span class="text-xs font-bold w-4 text-center">${item.cantidad}</span>
+              <button onclick="changeQty('${item.key}', 1)" class="w-7 h-7 rounded bg-slate-100 font-bold">+</button>
+            </div>
+          </div>
+        `).join("");
+      }
+      updateShippingUI();
+    }
+
+    function populateZones() {
+      const sel = document.getElementById("deliveryZone");
+      sel.innerHTML = DELIVERY_ZONES.map((z, idx) => `<option value="${idx}">${z.name}</option>`).join("");
+      updateShippingUI();
+    }
+
+    window.updateShippingUI = function() {
+      const method = document.getElementById("shippingMethod").value;
+      const zoneBox = document.getElementById("deliveryZoneBox");
+      const msgBox = document.getElementById("zoneStatusMsg");
+      const totalUsd = getCartTotalUsd();
+      const totalBs = totalUsd * TASA_BS_POR_USD;
+      const umbralBs = 35 * TASA_EURO_BS;
+
+      if (method !== "Delivery Valencia") {
+        zoneBox.classList.add("hidden");
         return;
       }
+      zoneBox.classList.remove("hidden");
+      const zone = DELIVERY_ZONES[Number(document.getElementById("deliveryZone").value || 0)];
 
+      if (zone.type === "free") {
+        msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-green-50 border-green-200 text-green-900";
+        msgBox.textContent = `Delivery GRATIS en ${zone.name}.`;
+      } else if (zone.type === "paid") {
+        msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-amber-50 border-amber-200 text-amber-950";
+        msgBox.textContent = `${zone.name}: aplica costo adicional de delivery.`;
+      } else {
+        const qualifiesUsd = totalUsd > 30;
+        const qualifiesBs = totalBs >= umbralBs;
+        if (qualifiesUsd || qualifiesBs) {
+          msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-green-50 border-green-200 text-green-900";
+          msgBox.textContent = `¡Delivery GRATIS en ${zone.name}! Tu compra cumple el mínimo (>$30 divisas o equivalente a $35 a tasa Euro en Bs).`;
+        } else {
+          msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-blue-50 border-blue-200 text-blue-950";
+          msgBox.textContent = `${zone.name}: costo adicional. Es GRATIS en compras mayores a $30 (divisas/Binance/Zinli) o $35 a tasa Euro en Bs.`;
+        }
+      }
+    };
+
+    window.updatePaymentUI = function() {
+      const pm = document.getElementById("paymentMethod").value;
+      const dataBox = document.getElementById("paymentDataText");
+      const proofWrap = document.getElementById("proofUploadWrap");
+      const policyNotice = document.getElementById("paymentPolicyNotice");
+
+      if (pm === "Pago Móvil") {
+        policyNotice.classList.remove("hidden");
+        dataBox.innerHTML = `<p><strong>Banco:</strong> Banco Venezolano de Crédito</p><p><strong>C.I.:</strong> 32.135.819</p><p><strong>Teléfono:</strong> 0424.471.68.48</p>`;
+        proofWrap.classList.remove("hidden");
+      } else if (pm === "Binance") {
+        policyNotice.classList.add("hidden");
+        dataBox.innerHTML = `<p><strong>Binance Pay / ID:</strong> 1145266349</p>`;
+        proofWrap.classList.remove("hidden");
+      } else if (pm === "Zinli") {
+        policyNotice.classList.add("hidden");
+        dataBox.innerHTML = `<p><strong>Correo Zinli:</strong> VARGASANDERSENDANIELAALEJANDRA@GMAIL.COM</p>`;
+        proofWrap.classList.remove("hidden");
+      } else {
+        policyNotice.classList.add("hidden");
+        dataBox.innerHTML = `<p>Pago en efectivo físico (${pm}). No requiere comprobante previo.</p>`;
+        proofWrap.classList.add("hidden");
+      }
+    };
+
+    document.getElementById("checkoutBtn").addEventListener("click", async () => {
+      if (cart.length === 0) return alert("Agrega al menos una prenda.");
       const name = document.getElementById("customerName").value.trim();
+      if (!name) return alert("Escribe tu nombre y apellido.");
+
       const phone = document.getElementById("customerPhone").value.trim();
-      const shipping = document.getElementById("shippingMethod").value;
-
-      if (!name) {
-        checkoutFeedback.textContent = "Por favor escribe tu nombre.";
-        return;
-      }
-
-      checkoutBtn.disabled = true;
-      checkoutFeedback.textContent = "Registrando pedido...";
-
-      const totalUsd = cart.reduce((sum, i) => sum + (i.precio_usd * i.cantidad), 0);
+      const shippingMethod = document.getElementById("shippingMethod").value;
+      const zone = DELIVERY_ZONES[Number(document.getElementById("deliveryZone").value || 0)];
+      const paymentMethod = document.getElementById("paymentMethod").value;
+      const proofFile = document.getElementById("paymentProof").files[0];
+      const totalUsd = getCartTotalUsd();
       const orderCode = `VOX-${Math.floor(1000 + Math.random() * 9000)}`;
 
       try {
@@ -633,93 +713,81 @@
           cliente_telefono: phone || null,
           total_usd: totalUsd,
           estado: "Pendiente",
-          detalle_items: cart.map(i => ({
-            sku: i.sku,
-            nombre: i.nombre,
-            detalle: i.detalle,
-            cantidad: i.cantidad,
-            precio_usd: i.precio_usd,
-            envio: shipping
-          }))
+          detalle_items: { items: cart, envio: shippingMethod, zona: shippingMethod === "Delivery Valencia" ? zone.name : null, pago: paymentMethod, comprobante_nombre: proofFile ? proofFile.name : null }
         }]);
-      } catch (e) {
-        console.warn("No se pudo guardar en Supabase:", e);
-      }
+      } catch (e) { console.warn(e); }
 
-      const deliveryExtra = (shipping === "Delivery en Valencia" && totalUsd > 30)
-        ? " (Aplica promo Delivery GRATIS en zonas seleccionadas)"
+      const lines = cart.map(i => `• ${i.cantidad}x ${i.nombre} | Color: ${i.color} | Talla: ${i.talla} | Costura: ${i.costura} | Diseño: ${i.diseno} (${formatPrice(i.precio_usd * i.cantidad)})`).join("\n");
+      const shippingText = shippingMethod === "Delivery Valencia" ? `Delivery Valencia (${zone.name})` : `Envío por ${shippingMethod}`;
+      const pmNote = paymentMethod === "Pago Móvil"
+        ? "\n*Nota Pago Móvil:* Calculado a tasa Euro del día. Si hay diferencia en el monto, se solicita completarla antes de coordinar la entrega."
         : "";
-      const lines = cart.map(i => `• ${i.cantidad}x ${i.nombre} (${i.detalle}) - $${(i.precio_usd * i.cantidad).toFixed(2)}`).join("\n");
-      const msg = `¡Hola VOXA SPORTSWEAR! Quiero confirmar este pedido:\n\n*Código:* #${orderCode}\n*Cliente:* ${name}${phone ? `\n*Tel:* ${phone}` : ""}\n*Entrega:* ${shipping}${deliveryExtra}\n\n*Prendas:*\n${lines}\n\n*Total en prendas:* $${totalUsd.toFixed(2)}`;
+      const proofNote = (paymentMethod !== "Efectivo Divisas" && paymentMethod !== "Efectivo Bs")
+        ? `\n*Comprobante:* ${proofFile ? proofFile.name + " (adjuntar captura en este chat)" : "Pendiente por adjuntar en este chat"}`
+        : "";
+
+      const msg = `¡Hola VOXA SPORTSWEAR! Pedido *#${orderCode}*\n*Cliente:* ${name}${phone ? `\n*Tel:* ${phone}` : ""}\n*Entrega:* ${shippingText}\n*Pago:* ${paymentMethod}${pmNote}${proofNote}\n\n*Detalle:*\n${lines}\n\n*Total:* ${formatPrice(totalUsd)}`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
-
-      checkoutFeedback.textContent = "¡Listo! Abriendo WhatsApp...";
-      checkoutBtn.disabled = false;
     });
-
-    function getTallaSugerida(peso, estatura, fit) {
-      let score = 0;
-      if (peso <= 62) score = 1;
-      else if (peso <= 74) score = 2;
-      else if (peso <= 86) score = 3;
-      else score = 4;
-
-      if (estatura >= 184 && score < 3) score += 1;
-      if (fit === "comoda" && score < 4) score += 1;
-
-      const map = { 1: "S", 2: "M", 3: "L", 4: "XL" };
-      return map[score] || "M";
-    }
 
     window.calcularTalla = function() {
       const peso = Number(document.getElementById("sizeWeight").value);
-      const estatura = Number(document.getElementById("sizeHeight").value);
+      const est = Number(document.getElementById("sizeHeight").value);
       const fit = document.getElementById("sizeFit").value;
       const res = document.getElementById("sizeResult");
-
-      if (!peso || !estatura) {
+      if (!peso || !est) {
         res.classList.remove("hidden");
-        res.innerHTML = "Por favor ingresa tu <strong>peso (kg)</strong> y tu <strong>estatura (cm)</strong>.";
+        res.textContent = "Ingresa peso y estatura.";
         return;
       }
-
-      const talla = getTallaSugerida(peso, estatura, fit);
+      let talla = "M";
+      if (peso <= 68 && est <= 170) talla = "S";
+      else if (peso <= 80 && est <= 183) talla = "M";
+      else talla = "L";
+      if (fit === "comoda" && talla === "S" && peso > 62) talla = "M";
+      if (fit === "comoda" && talla === "M" && peso > 76) talla = "L";
       res.classList.remove("hidden");
-      res.innerHTML = `Según tus datos (<strong>${peso} kg</strong>, <strong>${estatura} cm</strong>, preferencia <strong>${fit === "ajustada" ? "ajustada" : "más cómoda"}</strong>), tu talla aproximada sugerida es: <span class="text-lg font-black text-azul-rey ml-1">${talla}</span>.`;
+      res.innerHTML = `Talla recomendada aproximada: <strong class="text-azul-rey text-base">${talla}</strong> (recuerda que no manejamos talla XL).`;
     };
 
     window.enviarTallaWhatsApp = function() {
       const peso = document.getElementById("sizeWeight").value || "No indicado";
-      const estatura = document.getElementById("sizeHeight").value || "No indicada";
-      const fit = document.getElementById("sizeFit").value === "ajustada" ? "Ajustada (compresión)" : "Normal / Más cómoda";
-      const msg = `¡Hola VOXA SPORTSWEAR! Quisiera asesoría para elegir mi talla:\n\n• *Peso:* ${peso} kg\n• *Estatura:* ${estatura} cm\n• *Ajuste preferido:* ${fit}\n\n¿Qué talla me recomiendan?`;
+      const est = document.getElementById("sizeHeight").value || "No indicada";
+      const fit = document.getElementById("sizeFit").value;
+      const msg = `¡Hola VOXA SPORTSWEAR! Asesoría de talla:\n• Peso: ${peso} kg\n• Estatura: ${est} cm\n• Ajuste: ${fit}`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+    };
+
+    window.enviarPersonalizada = function() {
+      const name = document.getElementById("customName").value.trim() || "No indicado";
+      const size = document.getElementById("customSize").value;
+      const color = document.getElementById("customColor").value.trim() || "No indicado";
+      const stitch = document.getElementById("customStitch").value.trim() || "No indicado";
+      const idea = document.getElementById("customIdea").value.trim() || "No indicada";
+      const file = document.getElementById("customImageFile").files[0];
+      const msg = `¡Hola VOXA SPORTSWEAR! Cotización de *Prenda Personalizada* (tiempo 2 a 4 días):\n• Nombre: ${name}\n• Talla: ${size}\n• Color prenda: ${color}\n• Color costura: ${stitch}\n• Idea: ${idea}\n• Imagen: ${file ? file.name + " (la adjunto aquí)" : "La adjunto en este chat"}`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
     };
 
     window.pedirGiftCard = function() {
-      const monto = document.getElementById("gcAmount").value;
-      const de = document.getElementById("gcFrom").value.trim() || "No indicado";
-      const para = document.getElementById("gcTo").value.trim() || "No indicado";
-      const msg = `¡Hola VOXA SPORTSWEAR! Quiero adquirir una *Gift Card*:\n\n• *Monto:* ${monto}\n• *De parte de:* ${de}\n• *Para:* ${para}`;
+      const msg = `¡Hola VOXA SPORTSWEAR! *Gift Card*:\n• Monto: ${document.getElementById("gcAmount").value}\n• De: ${document.getElementById("gcFrom").value || "-"}\n• Para: ${document.getElementById("gcTo").value || "-"}`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
     };
 
     window.pedirMayorista = function() {
-      const nombre = document.getElementById("whName").value.trim() || "No indicado";
-      const ciudad = document.getElementById("whCity").value.trim() || "No indicada";
-      const qty = document.getElementById("whQty").value.trim() || "Por definir";
-      const msg = `¡Hola VOXA SPORTSWEAR! Me interesa información de *Pedidos Mayoristas*:\n\n• *Nombre/Tienda:* ${nombre}\n• *Ciudad:* ${ciudad}\n• *Cantidad aprox.:* ${qty}`;
+      const msg = `¡Hola VOXA SPORTSWEAR! *Mayorista*:\n• Nombre/Tienda: ${document.getElementById("whName").value || "-"}\n• Ciudad: ${document.getElementById("whCity").value || "-"}\n• Cantidad: ${document.getElementById("whQty").value || "-"}`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
     };
 
     window.pedirColaboracion = function() {
-      const nombre = document.getElementById("colName").value.trim() || "No indicado";
-      const red = document.getElementById("colSocial").value.trim() || "No indicada";
-      const nota = document.getElementById("colNote").value.trim() || "No indicado";
-      const msg = `¡Hola VOXA SPORTSWEAR! Me gustaría proponer una *Colaboración*:\n\n• *Nombre:* ${nombre}\n• *Red social:* ${red}\n• *Perfil/Proyecto:* ${nota}`;
+      const msg = `¡Hola VOXA SPORTSWEAR! *Colaboración*:\n• Nombre: ${document.getElementById("colName").value || "-"}\n• Red: ${document.getElementById("colSocial").value || "-"}\n• Propuesta: ${document.getElementById("colNote").value || "-"}`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
     };
 
+    document.getElementById("rateUsdLabel").textContent = `Bs ${TASA_BS_POR_USD} / $1`;
+    document.getElementById("rateEurLabel").textContent = `Bs ${(35 * TASA_EURO_BS).toLocaleString("es-VE")}`;
+    populateZones();
+    updatePaymentUI();
     loadCatalog();
   </script>
 </body>
