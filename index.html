@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -285,6 +286,49 @@
           <select id="deliveryZone" onchange="updateShippingUI()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></select>
           <div id="zoneStatusMsg" class="text-[11px] rounded-lg p-2.5 border"></div>
         </div>
+
+        <div id="nacionalFormBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-2.5 text-xs">
+          <div class="bg-white border border-blue-100 rounded-lg p-2.5 text-slate-700 leading-snug">
+            📦 <strong>Tiempo de despacho:</strong> El envío nacional se hará de <strong>1 a 2 días hábiles</strong> una vez confirmado el pago.
+          </div>
+
+          <div>
+            <label class="font-bold text-slate-800 block mb-1">🙍🏼‍♂️ Nombre y Apellido de quien recibe: <span class="text-red-500">*</span></label>
+            <input id="nacNombre" type="text" placeholder="Ej: María Pérez" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+          </div>
+
+          <div>
+            <label class="font-bold text-slate-800 block mb-1">🪪 Cédula de identidad: <span class="text-red-500">*</span></label>
+            <input id="nacCedula" type="text" placeholder="Ej: V-25123456" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+          </div>
+
+          <div>
+            <label class="font-bold text-slate-800 block mb-1">📲 Número de teléfono: <span class="text-red-500">*</span></label>
+            <input id="nacTelefono" type="tel" placeholder="Ej: 0414-1234567" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+          </div>
+
+          <div>
+            <label class="font-bold text-slate-800 block mb-1">🏫 Especificar Agencia de Envío:</label>
+            <input id="nacAgencia" type="text" placeholder="Ej: MRW, Zoom, LAE" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+          </div>
+
+          <div>
+            <label class="font-bold text-slate-800 block mb-1">🔢 CÓDIGO de la agencia de envío:</label>
+            <input id="nacCodigo" type="text" placeholder="Ej: 080200 (opcional)" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+          </div>
+
+          <div>
+            <label class="font-bold text-slate-800 block mb-1">📌 Dirección exacta de agencia con punto de referencia: <span class="text-red-500">*</span></label>
+            <textarea id="nacDireccion" rows="2" placeholder="Av. / Centro Comercial / Punto de referencia" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"></textarea>
+          </div>
+
+          <div>
+            <label class="font-bold text-slate-800 block mb-1">🗺️ CIUDAD Y ESTADO:</label>
+            <input id="nacCiudad" type="text" placeholder="Ej: Barquisimeto, Lara" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+          </div>
+
+          <p id="nacErrorMsg" class="text-red-600 font-bold hidden">Completa los campos obligatorios (*) para proseguir.</p>
+        </div>
       </div>
 
       <div class="space-y-2">
@@ -315,7 +359,7 @@
       <input id="customerName" type="text" placeholder="Tu nombre y apellido *" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
       <input id="customerPhone" type="text" placeholder="Tu WhatsApp / Teléfono (opcional)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
 
-      <button id="checkoutBtn" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-3 rounded-lg text-sm transition disabled:opacity-50">
+      <button id="checkoutBtn" onclick="checkoutOrder()" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-bold py-3 rounded-lg text-sm transition disabled:opacity-50">
         Finalizar pedido por WhatsApp
       </button>
       <p id="checkoutFeedback" class="text-xs text-center text-slate-500"></p>
@@ -327,7 +371,6 @@
     const SUPABASE_KEY = "sb_publishable_oj-oawH7lYKCNfNlanaltw_CjN5x9Xy";
     const WHATSAPP_NUMBER = "584244716848";
 
-    // Se actualiza automáticamente desde la tabla 'configuracion' de Supabase
     let TASA_EURO_BS = 56;
 
     const SUBCATEGORIES = [
@@ -575,235 +618,266 @@
     document.getElementById("closeCartBtn").addEventListener("click", () => toggleCart(false));
     document.getElementById("cartOverlay").addEventListener("click", () => toggleCart(false));
 
-    window.addToCart = function(productId) {
-      const prod = allProducts.find(p => String(p.id) === String(productId));
+    window.addToCart = function(prodId) {
+      const prod = allProducts.find(p => String(p.id) === String(prodId));
       if (!prod) return;
-      const varSel = document.getElementById(`var-${productId}`);
-      const opt = varSel?.options[varSel.selectedIndex];
+      const sel = document.getElementById(`var-${prod.id}`);
+      const opt = sel ? sel.options[sel.selectedIndex] : null;
+      const sku = sel ? sel.value : "UNICA";
+      const color = opt?.dataset.color || "Estándar";
+      const costura = opt?.dataset.costura || "Estándar";
+      const diseno = opt?.dataset.diseno || "Estándar";
+      const talla = opt?.dataset.talla || "Única";
 
-      const sku = varSel?.value || "UNICA";
-      const color = opt?.dataset?.color || "Estándar";
-      const talla = opt?.dataset?.talla || "Única";
-      const costura = opt?.dataset?.costura || "Estándar";
-      const diseno = opt?.dataset?.diseno || "Estándar";
-      const precioEur = (prod.precio_eur !== null && prod.precio_eur !== undefined && Number(prod.precio_eur) > 0)
-        ? Number(prod.precio_eur)
-        : Number(prod.precio_usd || 0);
-
-      const key = `${productId}-${sku}`;
-      const existing = cart.find(i => i.key === key);
+      const existing = cart.find(i => i.producto_id === prod.id && i.sku === sku);
       if (existing) existing.cantidad += 1;
-      else cart.push({ key, producto_id: prod.id, sku, nombre: prod.nombre, color, talla, costura, diseno, precio_usd: Number(prod.precio_usd || 0), precio_eur: precioEur, cantidad: 1 });
-
+      else {
+        cart.push({
+          producto_id: prod.id,
+          nombre: prod.nombre,
+          precio_usd: Number(prod.precio_usd || 0),
+          precio_eur: Number(prod.precio_eur || prod.precio_usd || 0),
+          sku, color, costura, diseno, talla,
+          cantidad: 1
+        });
+      }
       updateCartUI();
+      updateShippingUI();
       toggleCart(true);
     };
 
-    window.changeQty = function(key, delta) {
-      const item = cart.find(i => i.key === key);
-      if (!item) return;
-      item.cantidad += delta;
-      if (item.cantidad <= 0) cart = cart.filter(i => i.key !== key);
+    window.changeQty = function(index, delta) {
+      cart[index].cantidad += delta;
+      if (cart[index].cantidad <= 0) cart.splice(index, 1);
       updateCartUI();
+      updateShippingUI();
     };
 
-    function getCartTotalUsd() {
-      return cart.reduce((sum, i) => sum + i.precio_usd * i.cantidad, 0);
-    }
-
-    function getCartTotalEur() {
-      return cart.reduce((sum, i) => sum + i.precio_eur * i.cantidad, 0);
+    function getCartSubtotalUsd() {
+      return cart.reduce((acc, i) => acc + i.precio_usd * i.cantidad, 0);
     }
 
     function updateCartUI() {
-      const count = cart.reduce((s, i) => s + i.cantidad, 0);
-      const totalUsd = getCartTotalUsd();
-      const totalEur = getCartTotalEur();
+      const count = cart.reduce((acc, i) => acc + i.cantidad, 0);
       document.getElementById("cartCount").textContent = count;
-      document.getElementById("cartTotal").textContent = formatPrice(totalUsd, totalEur);
-
       const container = document.getElementById("cartItems");
       if (cart.length === 0) {
         container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Tu carrito está vacío.</p>`;
       } else {
-        container.innerHTML = cart.map(item => `
-          <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
-            <div class="text-xs min-w-0">
-              <p class="font-bold text-slate-900 truncate">${item.nombre}</p>
-              <p class="text-slate-500">Color: ${item.color} • Costura: ${item.costura}</p>
-              <p class="text-slate-500">Talla: ${item.talla} • Diseño: ${item.diseno}</p>
-              <p class="text-azul-rey font-semibold mt-0.5">${formatPrice(item.precio_usd * item.cantidad, item.precio_eur * item.cantidad)}</p>
+        container.innerHTML = cart.map((i, idx) => `
+          <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2 bg-white">
+            <div class="text-xs">
+              <p class="font-bold text-slate-900">${i.nombre}</p>
+              <p class="text-slate-500">${i.color} • Costura ${i.costura} • Talla ${i.talla}</p>
+              <p class="font-bold text-azul-rey mt-0.5">${formatPrice(i.precio_usd * i.cantidad, i.precio_eur * i.cantidad)}</p>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="changeQty('${item.key}', -1)" class="w-7 h-7 rounded bg-slate-100 font-bold">-</button>
-              <span class="text-xs font-bold w-4 text-center">${item.cantidad}</span>
-              <button onclick="changeQty('${item.key}', 1)" class="w-7 h-7 rounded bg-slate-100 font-bold">+</button>
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeQty(${idx}, -1)" class="w-6 h-6 rounded bg-slate-100 font-bold">-</button>
+              <span class="text-xs font-bold w-5 text-center">${i.cantidad}</span>
+              <button onclick="changeQty(${idx}, 1)" class="w-6 h-6 rounded bg-slate-100 font-bold">+</button>
             </div>
           </div>
         `).join("");
       }
-      updateShippingUI();
+      const subtotalUsd = getCartSubtotalUsd();
+      const subtotalEur = cart.reduce((acc, i) => acc + i.precio_eur * i.cantidad, 0);
+      document.getElementById("cartTotal").textContent = formatPrice(subtotalUsd, subtotalEur);
     }
 
-    function populateZones() {
+    function initDeliveryZones() {
       const sel = document.getElementById("deliveryZone");
-      sel.innerHTML = DELIVERY_ZONES.map((z, idx) => `<option value="${idx}">${z.name}</option>`).join("");
-      updateShippingUI();
+      sel.innerHTML = DELIVERY_ZONES.map(z => `<option value="${z.name}" data-type="${z.type}">${z.name}</option>`).join("");
     }
 
     window.updateShippingUI = function() {
       const method = document.getElementById("shippingMethod").value;
+      const isDelivery = method === "Delivery Valencia";
       const zoneBox = document.getElementById("deliveryZoneBox");
-      const msgBox = document.getElementById("zoneStatusMsg");
-      const totalUsd = getCartTotalUsd();
-      const totalEur = getCartTotalEur();
+      const nacBox = document.getElementById("nacionalFormBox");
+      const statusMsg = document.getElementById("zoneStatusMsg");
 
-      if (method !== "Delivery Valencia") {
-        zoneBox.classList.add("hidden");
-        return;
-      }
-      zoneBox.classList.remove("hidden");
-      const zone = DELIVERY_ZONES[Number(document.getElementById("deliveryZone").value || 0)];
+      zoneBox.classList.toggle("hidden", !isDelivery);
+      nacBox.classList.toggle("hidden", isDelivery);
 
-      if (zone.type === "free") {
-        msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-green-50 border-green-200 text-green-900";
-        msgBox.textContent = `Delivery GRATIS en ${zone.name}.`;
-      } else if (zone.type === "paid") {
-        msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-amber-50 border-amber-200 text-amber-950";
-        msgBox.textContent = `${zone.name}: aplica costo adicional de delivery.`;
-      } else {
-        const qualifies = totalUsd > 30 || totalEur >= 35;
-        if (qualifies) {
-          msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-green-50 border-green-200 text-green-900";
-          msgBox.textContent = `¡Delivery GRATIS en ${zone.name}! Tu compra cumple el mínimo (>$30 divisas o €35 a tasa Euro en Bs).`;
+      if (isDelivery) {
+        const sel = document.getElementById("deliveryZone");
+        const type = sel.options[sel.selectedIndex]?.dataset.type || "paid";
+        const subtotalUsd = getCartSubtotalUsd();
+        if (type === "free") {
+          statusMsg.className = "text-[11px] rounded-lg p-2.5 border bg-emerald-50 border-emerald-200 text-emerald-900";
+          statusMsg.textContent = "Delivery gratis en esta zona seleccionada.";
+        } else if (type === "promo30") {
+          const ok = subtotalUsd >= 30;
+          statusMsg.className = ok
+            ? "text-[11px] rounded-lg p-2.5 border bg-emerald-50 border-emerald-200 text-emerald-900"
+            : "text-[11px] rounded-lg p-2.5 border bg-amber-50 border-amber-200 text-amber-900";
+          statusMsg.textContent = ok
+            ? "¡Promo activa! Delivery gratis por compra >= $30."
+            : "Delivery gratis desde $30 (divisas/Binance/Zinli) o $35 a tasa Euro en Bs; si es menor, se cotiza tarifa.";
         } else {
-          msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-blue-50 border-blue-200 text-blue-950";
-          msgBox.textContent = `${zone.name}: costo adicional. Es GRATIS en compras mayores a $30 (divisas/Binance/Zinli) o €35 a tasa Euro en Bs.`;
+          statusMsg.className = "text-[11px] rounded-lg p-2.5 border bg-slate-100 border-slate-200 text-slate-700";
+          statusMsg.textContent = "Zona con tarifa de envío coordinada por WhatsApp.";
         }
       }
     };
 
     window.updatePaymentUI = function() {
-      const pm = document.getElementById("paymentMethod").value;
-      const dataBox = document.getElementById("paymentDataText");
+      const method = document.getElementById("paymentMethod").value;
+      const notice = document.getElementById("paymentPolicyNotice");
+      const dataText = document.getElementById("paymentDataText");
       const proofWrap = document.getElementById("proofUploadWrap");
-      const policyNotice = document.getElementById("paymentPolicyNotice");
+      const isCash = method.startsWith("Efectivo");
 
-      if (pm === "Pago Móvil") {
-        policyNotice.classList.remove("hidden");
-        dataBox.innerHTML = `<p><strong>Banco:</strong> Banco Venezolano de Crédito</p><p><strong>C.I.:</strong> 32.135.819</p><p><strong>Teléfono:</strong> 0424.471.68.48</p>`;
-        proofWrap.classList.remove("hidden");
-      } else if (pm === "Binance") {
-        policyNotice.classList.add("hidden");
-        dataBox.innerHTML = `<p><strong>Binance Pay / ID:</strong> 1145266349</p>`;
-        proofWrap.classList.remove("hidden");
-      } else if (pm === "Zinli") {
-        policyNotice.classList.add("hidden");
-        dataBox.innerHTML = `<p><strong>Correo Zinli:</strong> VARGASANDERSENDANIELAALEJANDRA@GMAIL.COM</p>`;
-        proofWrap.classList.remove("hidden");
+      notice.classList.toggle("hidden", method !== "Pago Móvil");
+      proofWrap.classList.toggle("hidden", isCash);
+
+      if (method === "Pago Móvil") {
+        dataText.innerHTML = `<p>Calculado a <strong>tasa Euro del día</strong> (Bs ${TASA_EURO_BS.toFixed(2)} / €1). Solicita o confirma datos en el chat.</p>`;
+      } else if (method === "Binance" || method === "Zinli") {
+        dataText.innerHTML = `<p>Pago en divisas digitales (${method}). Envía captura del comprobante.</p>`;
       } else {
-        policyNotice.classList.add("hidden");
-        dataBox.innerHTML = `<p>Pago en efectivo físico (${pm}). No requiere comprobante previo.</p>`;
-        proofWrap.classList.add("hidden");
+        dataText.innerHTML = `<p>Pago en efectivo físico al coordinar entrega.</p>`;
       }
     };
 
-    document.getElementById("checkoutBtn").addEventListener("click", async () => {
-      if (cart.length === 0) return alert("Agrega al menos una prenda.");
-      const name = document.getElementById("customerName").value.trim();
-      if (!name) return alert("Escribe tu nombre y apellido.");
-
-      const phone = document.getElementById("customerPhone").value.trim();
+    window.checkoutOrder = async function() {
+      const feedback = document.getElementById("checkoutFeedback");
+      const btn = document.getElementById("checkoutBtn");
+      const customerName = document.getElementById("customerName").value.trim();
+      const customerPhone = document.getElementById("customerPhone").value.trim();
       const shippingMethod = document.getElementById("shippingMethod").value;
-      const zone = DELIVERY_ZONES[Number(document.getElementById("deliveryZone").value || 0)];
       const paymentMethod = document.getElementById("paymentMethod").value;
-      const proofFile = document.getElementById("paymentProof").files[0];
-      const totalUsd = getCartTotalUsd();
-      const totalEur = getCartTotalEur();
-      const orderCode = `VOX-${Math.floor(1000 + Math.random() * 9000)}`;
+      const isNacional = shippingMethod !== "Delivery Valencia";
+
+      if (cart.length === 0) {
+        feedback.textContent = "Agrega al menos una prenda al carrito.";
+        return;
+      }
+      if (!customerName) {
+        feedback.textContent = "Escribe tu nombre y apellido.";
+        return;
+      }
+
+      let datosNacionalObj = null;
+      let datosNacionalText = "";
+
+      if (isNacional) {
+        const nacNombre = document.getElementById("nacNombre").value.trim();
+        const nacCedula = document.getElementById("nacCedula").value.trim();
+        const nacTelefono = document.getElementById("nacTelefono").value.trim();
+        const nacAgencia = document.getElementById("nacAgencia").value.trim() || shippingMethod;
+        const nacCodigo = document.getElementById("nacCodigo").value.trim();
+        const nacDireccion = document.getElementById("nacDireccion").value.trim();
+        const nacCiudad = document.getElementById("nacCiudad").value.trim();
+        const errEl = document.getElementById("nacErrorMsg");
+
+        if (!nacNombre || !nacCedula || !nacTelefono || !nacDireccion) {
+          errEl.classList.remove("hidden");
+          document.getElementById("nacionalFormBox").scrollIntoView({ behavior: "smooth", block: "center" });
+          feedback.textContent = "Faltan datos obligatorios para el envío nacional.";
+          return;
+        }
+        errEl.classList.add("hidden");
+
+        datosNacionalObj = {
+          nombre_recibe: nacNombre,
+          cedula: nacCedula,
+          telefono: nacTelefono,
+          agencia: nacAgencia,
+          codigo_agencia: nacCodigo,
+          direccion_referencia: nacDireccion,
+          ciudad_estado: nacCiudad,
+          tiempo_estimado: "1 a 2 días hábiles"
+        };
+
+        datosNacionalText =
+          `\n\n📦 *DATOS DE ENVÍO NACIONAL* (1 a 2 días hábiles):\n` +
+          `🙍🏼‍♂️ Nombre y Apellido: ${nacNombre}\n` +
+          `🪪 Cédula: ${nacCedula}\n` +
+          `📲 Teléfono: ${nacTelefono}\n` +
+          `🏫 Agencia: ${nacAgencia}\n` +
+          `🔢 Código agencia: ${nacCodigo || "No especificado"}\n` +
+          `📌 Dirección y referencia: ${nacDireccion}\n` +
+          `🗺️ Ciudad y Estado: ${nacCiudad || "No especificado"}`;
+      }
+
+      btn.disabled = true;
+      feedback.textContent = "Guardando pedido...";
+
+      const codigoPedido = "VOX-" + Math.floor(100000 + Math.random() * 900000);
+      const totalUsd = getCartSubtotalUsd();
+      const zona = isNacional ? null : document.getElementById("deliveryZone").value;
+
+      const detalleItems = {
+        items: cart,
+        pago: paymentMethod,
+        envio: shippingMethod,
+        zona,
+        datos_nacional: datosNacionalObj
+      };
 
       try {
         await sb.from("pedidos").insert([{
-          codigo_pedido: orderCode,
-          cliente_nombre: name,
-          cliente_telefono: phone || null,
+          codigo_pedido: codigoPedido,
+          cliente_nombre: customerName,
+          cliente_telefono: customerPhone || (datosNacionalObj ? datosNacionalObj.telefono : ""),
           total_usd: totalUsd,
           estado: "Pendiente",
-          detalle_items: { items: cart, envio: shippingMethod, zona: shippingMethod === "Delivery Valencia" ? zone.name : null, pago: paymentMethod, comprobante_nombre: proofFile ? proofFile.name : null }
+          detalle_items: detalleItems
         }]);
-      } catch (e) { console.warn(e); }
+      } catch (_) {}
 
-      const lines = cart.map(i => `• ${i.cantidad}x ${i.nombre} | Color: ${i.color} | Costura: ${i.costura} | Diseño: ${i.diseno} | Talla: ${i.talla} (${formatPrice(i.precio_usd * i.cantidad, i.precio_eur * i.cantidad)})`).join("\n");
-      const shippingText = shippingMethod === "Delivery Valencia" ? `Delivery Valencia (${zone.name})` : `Envío por ${shippingMethod}`;
-      const pmNote = paymentMethod === "Pago Móvil"
-        ? `\n*Nota Pago Móvil:* Calculado a tasa Euro del día (Bs ${TASA_EURO_BS}). Si hay diferencia en el monto, se solicita completarla antes de coordinar la entrega.`
-        : "";
-      const proofNote = (paymentMethod !== "Efectivo Divisas" && paymentMethod !== "Efectivo Bs")
-        ? `\n*Comprobante:* ${proofFile ? proofFile.name + " (adjuntar captura en este chat)" : "Pendiente por adjuntar en este chat"}`
-        : "";
+      const itemsLines = cart.map(i =>
+        `• ${i.cantidad}x ${i.nombre} (${i.color} / Costura ${i.costura} / Talla ${i.talla}) - $${(i.precio_usd * i.cantidad).toFixed(2)}`
+      ).join("\n");
 
-      const msg = `¡Hola VOXA SPORTSWEAR! Pedido *#${orderCode}*\n*Cliente:* ${name}${phone ? `\n*Tel:* ${phone}` : ""}\n*Entrega:* ${shippingText}\n*Pago:* ${paymentMethod}${pmNote}${proofNote}\n\n*Detalle:*\n${lines}\n\n*Total:* ${formatPrice(totalUsd, totalEur)}`;
+      const msg =
+        `Hola VOXA SPORTSWEAR! Quiero confirmar mi pedido *#${codigoPedido}*:\n\n` +
+        `${itemsLines}\n\n` +
+        `💵 Total prendas: *$${totalUsd.toFixed(2)}*\n` +
+        `🚚 Entrega: *${shippingMethod}*${zona ? ` (${zona})` : ""}\n` +
+        `💳 Pago: *${paymentMethod}*\n` +
+        `👤 Cliente: ${customerName}${customerPhone ? ` (${customerPhone})` : ""}` +
+        datosNacionalText;
+
+      feedback.textContent = `Pedido #${codigoPedido} listo. Abriendo WhatsApp...`;
+      btn.disabled = false;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
-    });
+    };
 
     window.calcularTalla = function() {
-      const peso = Number(document.getElementById("sizeWeight").value);
-      const est = Number(document.getElementById("sizeHeight").value);
+      const w = Number(document.getElementById("sizeWeight").value);
+      const h = Number(document.getElementById("sizeHeight").value);
       const fit = document.getElementById("sizeFit").value;
       const res = document.getElementById("sizeResult");
-      if (!peso || !est) {
+      if (!w || !h) {
         res.classList.remove("hidden");
-        res.textContent = "Ingresa peso y estatura.";
+        res.textContent = "Ingresa peso y estatura para calcular.";
         return;
       }
-      let talla = "M";
-      if (peso <= 68 && est <= 170) talla = "S";
-      else if (peso <= 80 && est <= 183) talla = "M";
-      else talla = "L";
-      if (fit === "comoda" && talla === "S" && peso > 62) talla = "M";
-      if (fit === "comoda" && talla === "M" && peso > 76) talla = "L";
+      let size = "M";
+      if (w < 68 && h < 172) size = "S";
+      else if (w > 80 || h > 183) size = "L";
+      if (fit === "comoda" && size === "S") size = "M";
       res.classList.remove("hidden");
-      res.innerHTML = `Talla recomendada aproximada: <strong class="text-azul-rey text-base">${talla}</strong> (recuerda que no manejamos talla XL).`;
+      res.innerHTML = `Talla recomendada: <strong>${size}</strong> (${fit === "ajustada" ? "compresión" : "regular"}).`;
     };
 
-    window.enviarTallaWhatsApp = function() {
-      const peso = document.getElementById("sizeWeight").value || "No indicado";
-      const est = document.getElementById("sizeHeight").value || "No indicada";
-      const fit = document.getElementById("sizeFit").value;
-      const msg = `¡Hola VOXA SPORTSWEAR! Asesoría de talla:\n• Peso: ${peso} kg\n• Estatura: ${est} cm\n• Ajuste: ${fit}`;
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
-    };
+    function openWaText(text) {
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank");
+    }
+    window.enviarTallaWhatsApp = () => openWaText(`Hola VOXA, quiero asesoría de talla (Peso: ${sizeWeight.value || "-"} kg, Estatura: ${sizeHeight.value || "-"} cm).`);
+    window.enviarPersonalizada = () => openWaText(`Hola VOXA, cotización personalizada: ${customName.value || "Cliente"}, Talla ${customSize.value}, Color ${customColor.value || "-"}, Costura ${customStitch.value || "-"}. Idea: ${customIdea.value || "-"}`);
+    window.pedirGiftCard = () => openWaText(`Hola VOXA, quiero una Gift Card de ${gcAmount.value} de parte de ${gcFrom.value || "-"} para ${gcTo.value || "-"}.`);
+    window.pedirMayorista = () => openWaText(`Hola VOXA, cotización mayorista: ${whName.value || "-"}, ${whCity.value || "-"}, cantidad: ${whQty.value || "-"}.`);
+    window.pedirColaboracion = () => openWaText(`Hola VOXA, propuesta de colaboración: ${colName.value || "-"}, ${colSocial.value || "-"}, ${colNote.value || "-"}.`);
 
-    window.enviarPersonalizada = function() {
-      const name = document.getElementById("customName").value.trim() || "No indicado";
-      const size = document.getElementById("customSize").value;
-      const color = document.getElementById("customColor").value.trim() || "No indicado";
-      const stitch = document.getElementById("customStitch").value.trim() || "No indicado";
-      const idea = document.getElementById("customIdea").value.trim() || "No indicada";
-      const file = document.getElementById("customImageFile").files[0];
-      const msg = `¡Hola VOXA SPORTSWEAR! Cotización de *Prenda Personalizada* (tiempo 2 a 4 días):\n• Nombre: ${name}\n• Talla: ${size}\n• Color prenda: ${color}\n• Color costura: ${stitch}\n• Idea: ${idea}\n• Imagen: ${file ? file.name + " (la adjunto aquí)" : "La adjunto en este chat"}`;
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
-    };
-
-    window.pedirGiftCard = function() {
-      const msg = `¡Hola VOXA SPORTSWEAR! *Gift Card*:\n• Monto: ${document.getElementById("gcAmount").value}\n• De: ${document.getElementById("gcFrom").value || "-"}\n• Para: ${document.getElementById("gcTo").value || "-"}`;
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
-    };
-
-    window.pedirMayorista = function() {
-      const msg = `¡Hola VOXA SPORTSWEAR! *Mayorista*:\n• Nombre/Tienda: ${document.getElementById("whName").value || "-"}\n• Ciudad: ${document.getElementById("whCity").value || "-"}\n• Cantidad: ${document.getElementById("whQty").value || "-"}`;
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
-    };
-
-    window.pedirColaboracion = function() {
-      const msg = `¡Hola VOXA SPORTSWEAR! *Colaboración*:\n• Nombre: ${document.getElementById("colName").value || "-"}\n• Red: ${document.getElementById("colSocial").value || "-"}\n• Propuesta: ${document.getElementById("colNote").value || "-"}`;
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
-    };
-
-    updateRateLabels();
-    populateZones();
+    initDeliveryZones();
+    updateShippingUI();
     updatePaymentUI();
     loadCatalog();
   </script>
 </body>
 </html>
+
+```
