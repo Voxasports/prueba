@@ -53,7 +53,7 @@
             Divisas / USD
           </button>
           <button id="currBsBtn" onclick="setCurrency('BS')" class="px-2.5 py-1.5 rounded-md text-slate-700 transition">
-            Bs
+            Bs (Euro)
           </button>
         </div>
 
@@ -100,13 +100,13 @@
           Ropa deportiva de alto rendimiento
         </h2>
         <p class="mt-2.5 text-blue-100 text-sm sm:text-base">
-          Elige color, color de costura, talla y diseño. Consulta precios en divisas o Bs y paga directo por WhatsApp.
+          Prendas con protección UV, control anti-olor y compresión precisa. Elige tu talla y pide directo a nuestro WhatsApp.
         </p>
       </div>
       <div class="bg-white/10 border border-white/20 rounded-2xl p-4 text-xs space-y-1 max-w-xs">
-        <p class="font-bold text-white">Tasas de referencia (configurables)</p>
-        <p class="text-blue-100">Divisas / Bs: <strong id="rateUsdLabel"></strong></p>
-        <p class="text-blue-100">Promo Bs (equiv. $35 Euro): <strong id="rateEurLabel"></strong></p>
+        <p class="font-bold text-white">Tasa Euro del día</p>
+        <p class="text-blue-100">Referencia: <strong id="rateEurLabel">Cargando...</strong></p>
+        <p class="text-blue-100">Promo Delivery Bs (equiv. €35): <strong id="promoEurLabel">Cargando...</strong></p>
       </div>
     </div>
   </section>
@@ -327,8 +327,8 @@
     const SUPABASE_KEY = "sb_publishable_oj-oawH7lYKCNfNlanaltw_CjN5x9Xy";
     const WHATSAPP_NUMBER = "584244716848";
 
-    const TASA_BS_POR_USD = 52;
-    const TASA_EURO_BS = 56;
+    // Se actualiza automáticamente desde la tabla 'configuracion' de Supabase
+    let TASA_EURO_BS = 56;
 
     const SUBCATEGORIES = [
       "Franela de compresión",
@@ -343,8 +343,6 @@
       "Accesorios",
       "Suplementos"
     ];
-
-    const STITCH_COLORS = ["Negro", "Blanco", "Azul Rey", "Gris", "Rojo", "Sin costura contrastada"];
 
     const DELIVERY_ZONES = [
       { name: "Av Bolívar norte hasta Farmatodo", type: "free" },
@@ -405,12 +403,19 @@
       fb.classList.add("inline-flex");
     }
 
-    function formatPrice(usd) {
-      const n = Number(usd || 0);
+    function formatPrice(usd, eur = null) {
+      const nUsd = Number(usd || 0);
+      const nEur = (eur !== null && eur !== undefined && Number(eur) > 0) ? Number(eur) : nUsd;
       if (currency === "BS") {
-        return `Bs ${(n * TASA_BS_POR_USD).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const bs = nEur * TASA_EURO_BS;
+        return `Bs ${bs.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (€${nEur.toFixed(2)})`;
       }
-      return `$${n.toFixed(2)}`;
+      return `$${nUsd.toFixed(2)}`;
+    }
+
+    function updateRateLabels() {
+      document.getElementById("rateEurLabel").textContent = `Bs ${TASA_EURO_BS.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / €1`;
+      document.getElementById("promoEurLabel").textContent = `Bs ${(35 * TASA_EURO_BS).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
     window.setCurrency = function(curr) {
@@ -466,6 +471,16 @@
       const statusMsg = document.getElementById("statusMsg");
       const productsGrid = document.getElementById("productsGrid");
       try {
+        const { data: config } = await sb
+          .from("configuracion")
+          .select("tasa_euro_bs")
+          .eq("id", 1)
+          .single();
+        if (config && Number(config.tasa_euro_bs) > 0) {
+          TASA_EURO_BS = Number(config.tasa_euro_bs);
+        }
+        updateRateLabels();
+
         const { data: productos, error: prodErr } = await sb.from("productos").select("*").eq("activo", true);
         if (prodErr) throw prodErr;
         const { data: variantes, error: varErr } = await sb.from("variantes").select("*");
@@ -518,12 +533,12 @@
         const varOptions = vars.length > 0
           ? vars.map(v => {
               const disabled = (v.stock ?? 0) <= 0 ? "disabled" : "";
-              const label = `${v.color || "Color"} — Talla ${v.talla || "Única"} (${v.stock ?? 0} disp.)`;
-              return `<option value="${v.sku || v.id}" data-color="${v.color || ""}" data-talla="${v.talla || ""}" ${disabled}>${label}</option>`;
+              const costuraTxt = v.color_costura ? ` — Costura ${v.color_costura}` : "";
+              const disenoTxt = v.diseno ? ` — ${v.diseno}` : "";
+              const label = `${v.color || "Color"}${costuraTxt}${disenoTxt} — Talla ${v.talla || "Única"} (${v.stock ?? 0} disp.)`;
+              return `<option value="${v.sku || v.id}" data-color="${v.color || "Estándar"}" data-costura="${v.color_costura || "Estándar"}" data-diseno="${v.diseno || "Estándar"}" data-talla="${v.talla || "Única"}" ${disabled}>${label}</option>`;
             }).join("")
-          : `<option value="UNICA" data-color="Estándar" data-talla="Única">Color / Talla Único</option>`;
-
-        const stitchOptions = STITCH_COLORS.map(c => `<option value="${c}">Costura: ${c}</option>`).join("");
+          : `<option value="UNICA" data-color="Estándar" data-costura="Estándar" data-diseno="Estándar" data-talla="Única">Color / Talla Único</option>`;
 
         return `
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
@@ -534,16 +549,12 @@
             <div class="p-4 flex flex-col flex-1">
               <h3 class="font-bold text-slate-900 text-base">${prod.nombre}</h3>
               <p class="text-xs text-slate-500 mt-1 flex-1">${prod.descripcion || ""}</p>
-              <p class="text-xl font-black text-azul-rey mt-3">${formatPrice(prod.precio_usd)}</p>
+              <p class="text-xl font-black text-azul-rey mt-3">${formatPrice(prod.precio_usd, prod.precio_eur)}</p>
 
               <div class="mt-3 space-y-2">
                 <select id="var-${prod.id}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50">
                   ${varOptions}
                 </select>
-                <select id="stitch-${prod.id}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50">
-                  ${stitchOptions}
-                </select>
-                <input id="design-${prod.id}" type="text" placeholder="Diseño / estampado (opcional)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white" />
                 <button onclick="addToCart('${prod.id}')" class="w-full bg-azul-rey hover-bg-azul-rey text-white font-semibold py-2.5 rounded-lg text-xs transition">
                   Agregar al carrito
                 </button>
@@ -568,20 +579,21 @@
       const prod = allProducts.find(p => String(p.id) === String(productId));
       if (!prod) return;
       const varSel = document.getElementById(`var-${productId}`);
-      const stitchSel = document.getElementById(`stitch-${productId}`);
-      const designInp = document.getElementById(`design-${productId}`);
-
       const opt = varSel?.options[varSel.selectedIndex];
+
       const sku = varSel?.value || "UNICA";
       const color = opt?.dataset?.color || "Estándar";
       const talla = opt?.dataset?.talla || "Única";
-      const costura = stitchSel?.value || "Negro";
-      const diseno = (designInp?.value || "").trim() || "Estándar";
+      const costura = opt?.dataset?.costura || "Estándar";
+      const diseno = opt?.dataset?.diseno || "Estándar";
+      const precioEur = (prod.precio_eur !== null && prod.precio_eur !== undefined && Number(prod.precio_eur) > 0)
+        ? Number(prod.precio_eur)
+        : Number(prod.precio_usd || 0);
 
-      const key = `${productId}-${sku}-${costura}-${diseno}`;
+      const key = `${productId}-${sku}`;
       const existing = cart.find(i => i.key === key);
       if (existing) existing.cantidad += 1;
-      else cart.push({ key, producto_id: prod.id, sku, nombre: prod.nombre, color, talla, costura, diseno, precio_usd: Number(prod.precio_usd || 0), cantidad: 1 });
+      else cart.push({ key, producto_id: prod.id, sku, nombre: prod.nombre, color, talla, costura, diseno, precio_usd: Number(prod.precio_usd || 0), precio_eur: precioEur, cantidad: 1 });
 
       updateCartUI();
       toggleCart(true);
@@ -599,11 +611,16 @@
       return cart.reduce((sum, i) => sum + i.precio_usd * i.cantidad, 0);
     }
 
+    function getCartTotalEur() {
+      return cart.reduce((sum, i) => sum + i.precio_eur * i.cantidad, 0);
+    }
+
     function updateCartUI() {
       const count = cart.reduce((s, i) => s + i.cantidad, 0);
       const totalUsd = getCartTotalUsd();
+      const totalEur = getCartTotalEur();
       document.getElementById("cartCount").textContent = count;
-      document.getElementById("cartTotal").textContent = formatPrice(totalUsd);
+      document.getElementById("cartTotal").textContent = formatPrice(totalUsd, totalEur);
 
       const container = document.getElementById("cartItems");
       if (cart.length === 0) {
@@ -613,9 +630,9 @@
           <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
             <div class="text-xs min-w-0">
               <p class="font-bold text-slate-900 truncate">${item.nombre}</p>
-              <p class="text-slate-500">Color: ${item.color} • Talla: ${item.talla}</p>
-              <p class="text-slate-500">Costura: ${item.costura} • Diseño: ${item.diseno}</p>
-              <p class="text-azul-rey font-semibold mt-0.5">${formatPrice(item.precio_usd * item.cantidad)}</p>
+              <p class="text-slate-500">Color: ${item.color} • Costura: ${item.costura}</p>
+              <p class="text-slate-500">Talla: ${item.talla} • Diseño: ${item.diseno}</p>
+              <p class="text-azul-rey font-semibold mt-0.5">${formatPrice(item.precio_usd * item.cantidad, item.precio_eur * item.cantidad)}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button onclick="changeQty('${item.key}', -1)" class="w-7 h-7 rounded bg-slate-100 font-bold">-</button>
@@ -639,8 +656,7 @@
       const zoneBox = document.getElementById("deliveryZoneBox");
       const msgBox = document.getElementById("zoneStatusMsg");
       const totalUsd = getCartTotalUsd();
-      const totalBs = totalUsd * TASA_BS_POR_USD;
-      const umbralBs = 35 * TASA_EURO_BS;
+      const totalEur = getCartTotalEur();
 
       if (method !== "Delivery Valencia") {
         zoneBox.classList.add("hidden");
@@ -656,14 +672,13 @@
         msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-amber-50 border-amber-200 text-amber-950";
         msgBox.textContent = `${zone.name}: aplica costo adicional de delivery.`;
       } else {
-        const qualifiesUsd = totalUsd > 30;
-        const qualifiesBs = totalBs >= umbralBs;
-        if (qualifiesUsd || qualifiesBs) {
+        const qualifies = totalUsd > 30 || totalEur >= 35;
+        if (qualifies) {
           msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-green-50 border-green-200 text-green-900";
-          msgBox.textContent = `¡Delivery GRATIS en ${zone.name}! Tu compra cumple el mínimo (>$30 divisas o equivalente a $35 a tasa Euro en Bs).`;
+          msgBox.textContent = `¡Delivery GRATIS en ${zone.name}! Tu compra cumple el mínimo (>$30 divisas o €35 a tasa Euro en Bs).`;
         } else {
           msgBox.className = "text-[11px] rounded-lg p-2.5 border bg-blue-50 border-blue-200 text-blue-950";
-          msgBox.textContent = `${zone.name}: costo adicional. Es GRATIS en compras mayores a $30 (divisas/Binance/Zinli) o $35 a tasa Euro en Bs.`;
+          msgBox.textContent = `${zone.name}: costo adicional. Es GRATIS en compras mayores a $30 (divisas/Binance/Zinli) o €35 a tasa Euro en Bs.`;
         }
       }
     };
@@ -704,6 +719,7 @@
       const paymentMethod = document.getElementById("paymentMethod").value;
       const proofFile = document.getElementById("paymentProof").files[0];
       const totalUsd = getCartTotalUsd();
+      const totalEur = getCartTotalEur();
       const orderCode = `VOX-${Math.floor(1000 + Math.random() * 9000)}`;
 
       try {
@@ -717,16 +733,16 @@
         }]);
       } catch (e) { console.warn(e); }
 
-      const lines = cart.map(i => `• ${i.cantidad}x ${i.nombre} | Color: ${i.color} | Talla: ${i.talla} | Costura: ${i.costura} | Diseño: ${i.diseno} (${formatPrice(i.precio_usd * i.cantidad)})`).join("\n");
+      const lines = cart.map(i => `• ${i.cantidad}x ${i.nombre} | Color: ${i.color} | Costura: ${i.costura} | Diseño: ${i.diseno} | Talla: ${i.talla} (${formatPrice(i.precio_usd * i.cantidad, i.precio_eur * i.cantidad)})`).join("\n");
       const shippingText = shippingMethod === "Delivery Valencia" ? `Delivery Valencia (${zone.name})` : `Envío por ${shippingMethod}`;
       const pmNote = paymentMethod === "Pago Móvil"
-        ? "\n*Nota Pago Móvil:* Calculado a tasa Euro del día. Si hay diferencia en el monto, se solicita completarla antes de coordinar la entrega."
+        ? `\n*Nota Pago Móvil:* Calculado a tasa Euro del día (Bs ${TASA_EURO_BS}). Si hay diferencia en el monto, se solicita completarla antes de coordinar la entrega.`
         : "";
       const proofNote = (paymentMethod !== "Efectivo Divisas" && paymentMethod !== "Efectivo Bs")
         ? `\n*Comprobante:* ${proofFile ? proofFile.name + " (adjuntar captura en este chat)" : "Pendiente por adjuntar en este chat"}`
         : "";
 
-      const msg = `¡Hola VOXA SPORTSWEAR! Pedido *#${orderCode}*\n*Cliente:* ${name}${phone ? `\n*Tel:* ${phone}` : ""}\n*Entrega:* ${shippingText}\n*Pago:* ${paymentMethod}${pmNote}${proofNote}\n\n*Detalle:*\n${lines}\n\n*Total:* ${formatPrice(totalUsd)}`;
+      const msg = `¡Hola VOXA SPORTSWEAR! Pedido *#${orderCode}*\n*Cliente:* ${name}${phone ? `\n*Tel:* ${phone}` : ""}\n*Entrega:* ${shippingText}\n*Pago:* ${paymentMethod}${pmNote}${proofNote}\n\n*Detalle:*\n${lines}\n\n*Total:* ${formatPrice(totalUsd, totalEur)}`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
     });
 
@@ -784,8 +800,7 @@
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
     };
 
-    document.getElementById("rateUsdLabel").textContent = `Bs ${TASA_BS_POR_USD} / $1`;
-    document.getElementById("rateEurLabel").textContent = `Bs ${(35 * TASA_EURO_BS).toLocaleString("es-VE")}`;
+    updateRateLabels();
     populateZones();
     updatePaymentUI();
     loadCatalog();
