@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VOXA SPORTSWEAR | Catálogo Oficial</title>
   <link rel="icon" type="image/png" href="./logo-voxa.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -15,7 +18,7 @@
     html { scroll-behavior: smooth; }
     body {
       background-color: #F8FAFC;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     .bg-azul-rey { background-color: var(--azul-rey); }
     .hover-bg-azul-rey:hover { background-color: var(--azul-rey-hover); }
@@ -31,32 +34,20 @@
     Envíos por MRW, Zoom y LAE &nbsp;•&nbsp; Delivery Valencia: gratis en zonas seleccionadas o &gt;$30 (divisas/Binance/Zinli) / $35 a tasa Euro en Bs
   </div>
 
-  <!-- Banner delgado azul rey con el logo -->
-  <div class="bg-azul-rey border-b border-blue-950/30">
-    <div class="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between gap-4">
-      <a href="#catalogo" class="flex items-center gap-3 min-w-0">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <a href="#catalogo" class="flex items-center gap-3">
         <img
           id="brandLogo"
           src="./logo-voxa.png"
           alt="VOXA sportswear"
-          class="h-9 sm:h-10 w-auto object-contain brightness-0 invert"
+          class="h-11 sm:h-12 w-auto object-contain"
           onerror="handleLogoError(this)"
         />
-        <span id="brandLogoFallback" class="hidden items-center gap-2 text-white font-black text-sm sm:text-base tracking-wider uppercase">
+        <span id="brandLogoFallback" class="hidden items-center gap-2 bg-azul-rey text-white font-black px-3 py-2 rounded-lg text-sm tracking-tight">
           VOXA SPORTSWEAR
         </span>
-      </a>
-      <span class="text-[11px] sm:text-xs text-blue-100 font-semibold tracking-wide truncate">
-        Alto rendimiento • Protección UV • Anti-olor
-      </span>
-    </div>
-  </div>
-
-  <!-- Header -->
-  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <a href="#catalogo" class="text-sm font-black tracking-tight text-azul-rey uppercase">
-        Catálogo Oficial
       </a>
 
       <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
